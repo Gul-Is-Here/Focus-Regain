@@ -785,17 +785,13 @@ void main() {
     await onboarding.next();
     await tester.pumpAndSettle();
 
-    // Two permissions are off here, so the permission steps come next.
+    // Notifications are off here, so the permission steps come next.
     expect(find.text('Allow notifications'), findsOneWidget);
-    screenTime
-      ..notifications = true
-      ..batteryUnrestricted = true;
+    screenTime.notifications = true;
     await Get.find<PermissionsViewModel>().recheck();
     await tester.pumpAndSettle();
     // Off again so Blocking shows its tip cards at this size too.
-    screenTime
-      ..notifications = false
-      ..batteryUnrestricted = false;
+    screenTime.notifications = false;
     await tester.tap(find.text('Go to dashboard'));
     await tester.pumpAndSettle();
 

@@ -30,7 +30,7 @@ void main() {
       ..access = false
       ..overlay = false
       ..notifications = false
-      ..batteryUnrestricted = false;
+      ..batteryUnrestricted = false; // optional: never asked here
     await startApp(
       tester,
       screenTime: screenTime,
@@ -64,12 +64,8 @@ void main() {
 
     screenTime.notifications = true;
     await returnFromSettings(tester);
-    expect(find.text('Allow unrestricted battery'), findsOneWidget);
-
-    screenTime.batteryUnrestricted = true;
-    await returnFromSettings(tester);
     expect(find.text("You're all set"), findsOneWidget);
-    expect(find.text('Allowed'), findsNWidgets(4));
+    expect(find.text('Allowed'), findsNWidgets(3));
 
     await tester.tap(find.text('Go to dashboard'));
     await tester.pumpAndSettle();

@@ -4,8 +4,9 @@ import 'package:get/get.dart';
 import '../../app/routes/app_routes.dart';
 import '../../data/platform/screen_time_api.dart';
 
-/// In the order the user is asked for them.
-enum AppPermission { usageAccess, overlay, notifications, battery }
+/// In the order the user is asked for them. Battery optimization isn't one:
+/// blocking works without the exemption, so it's only a tip on the Blocking tab.
+enum AppPermission { usageAccess, overlay, notifications }
 
 /// Walks through every permission, one step at a time. The app opens only
 /// once all of them are allowed.
@@ -41,7 +42,6 @@ class PermissionsViewModel extends GetxController {
     if (await api.hasOverlayPermission() || !await api.canRequestOverlay())
       AppPermission.overlay,
     if (await api.hasNotificationPermission()) AppPermission.notifications,
-    if (await api.isIgnoringBatteryOptimizations()) AppPermission.battery,
   };
 
   @override
@@ -93,7 +93,6 @@ class PermissionsViewModel extends GetxController {
         AppPermission.usageAccess => _screenTime.openUsageAccessSettings(),
         AppPermission.overlay => _screenTime.openOverlaySettings(),
         AppPermission.notifications => _screenTime.openNotificationSettings(),
-        AppPermission.battery => _screenTime.openBatteryOptimizationSettings(),
       };
     } on Exception {
       Get.snackbar(

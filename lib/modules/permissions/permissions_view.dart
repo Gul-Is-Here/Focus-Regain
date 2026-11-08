@@ -32,22 +32,12 @@ _Info _infoOf(AppPermission p) => switch (p) {
         'session ends.',
     how: 'Turn on "Show notifications".',
   ),
-  AppPermission.battery => (
-    icon: Icons.battery_charging_full_rounded,
-    name: 'Unrestricted battery',
-    why:
-        "Stops Android from pausing blocking in the background to save "
-        'power.',
-    how:
-        'Switch the list to "All apps", tap Regain Focus and choose '
-        '"Don\'t optimise" (or "Unrestricted").',
-  ),
 };
 
 class PermissionsView extends GetView<PermissionsViewModel> {
   const PermissionsView({super.key});
 
-  static const _count = 4;
+  static const _count = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +195,7 @@ class _HowCard extends StatelessWidget {
   }
 }
 
-/// All four permissions with their state.
+/// All the permissions with their state.
 class _Checklist extends GetView<PermissionsViewModel> {
   const _Checklist();
 
