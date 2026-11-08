@@ -151,6 +151,21 @@ void main() {
     expect(find.text('Take back your time'), findsOneWidget);
   });
 
+  testWidgets('Android: no Apple sign-in', (tester) async {
+    await startApp(tester, auth: FakeAuth(user: null));
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with Apple'), findsNothing);
+  });
+
+  testWidgets(
+    'iOS: Apple sign-in is offered',
+    (tester) async {
+      await startApp(tester, auth: FakeAuth(user: null));
+      expect(find.text('Continue with Apple'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('Settings: sign out returns to log in', (tester) async {
     final auth = FakeAuth();
     await startApp(tester, auth: auth, prefs: {'onboarding_done': true});

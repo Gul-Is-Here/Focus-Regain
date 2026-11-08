@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -252,7 +253,7 @@ class AuthHero extends StatelessWidget {
   }
 }
 
-/// "Continue with Google" / "Continue with Apple".
+/// "Continue with Google", and "Continue with Apple" on iOS only.
 class SocialButtons extends GetView<AuthViewModel> {
   const SocialButtons({super.key, required this.verb});
 
@@ -271,17 +272,19 @@ class SocialButtons extends GetView<AuthViewModel> {
             busy: busy == AuthMethod.google,
             onPressed: busy == null ? controller.continueWithGoogle : null,
           ),
-          const SizedBox(height: 8),
-          _SocialButton(
-            logo: Icon(
-              Icons.apple,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurface,
+          if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+            const SizedBox(height: 8),
+            _SocialButton(
+              logo: Icon(
+                Icons.apple,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              label: '$verb with Apple',
+              busy: busy == AuthMethod.apple,
+              onPressed: busy == null ? controller.continueWithApple : null,
             ),
-            label: '$verb with Apple',
-            busy: busy == AuthMethod.apple,
-            onPressed: busy == null ? controller.continueWithApple : null,
-          ),
+          ],
         ],
       );
     });
