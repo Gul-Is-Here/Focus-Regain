@@ -55,6 +55,7 @@
     "singleProjectMode": true
   },
   "hosting": {
+    "site": "regain-focuse",
     "public": "hosting",
     "cleanUrls": true,
     "trailingSlash": false,
