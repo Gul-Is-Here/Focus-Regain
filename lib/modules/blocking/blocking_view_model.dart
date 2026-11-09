@@ -18,12 +18,16 @@ class BlockingViewModel extends GetxController {
   final hasOverlayPermission = false.obs;
   final batteryUnrestricted = true.obs;
   final notificationsAllowed = true.obs;
+  final notificationAccess = true.obs;
   final apps = <InstalledApp>[].obs;
   final rules = const BlockingRules().obs;
   final query = ''.obs;
 
   /// Hides the battery tip until the app restarts.
   final batteryTipDismissed = false.obs;
+
+  /// Hides the "silence notifications" tip until the app restarts.
+  final notificationTipDismissed = false.obs;
 
   AppLifecycleListener? _lifecycle;
 
@@ -85,6 +89,7 @@ class BlockingViewModel extends GetxController {
           .isIgnoringBatteryOptimizations();
       notificationsAllowed.value = await _screenTime
           .hasNotificationPermission();
+      notificationAccess.value = await _screenTime.hasNotificationAccess();
       if (!hasOverlayPermission.value &&
           !await _screenTime.canRequestOverlay()) {
         status.value = BlockingStatus.unavailable;
@@ -156,6 +161,9 @@ class BlockingViewModel extends GetxController {
       _screenTime.openUsageAccessSettings();
 
   Future<void> openOverlaySettings() => _screenTime.openOverlaySettings();
+
+  Future<void> openNotificationAccessSettings() =>
+      _screenTime.openNotificationAccessSettings();
 
   Future<void> openBatteryOptimizationSettings() =>
       _screenTime.openBatteryOptimizationSettings();

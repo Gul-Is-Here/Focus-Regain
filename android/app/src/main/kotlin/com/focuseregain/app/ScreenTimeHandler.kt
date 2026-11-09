@@ -1,5 +1,7 @@
 package com.focuseregain.app
 
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -87,6 +89,8 @@ class ScreenTimeHandler(private val context: Context) : MethodChannel.MethodCall
                 )
                 result.success(null)
             }
+            "hasNotificationAccess" -> result.success(Permissions.hasNotificationAccess(context))
+            "openNotificationAccessSettings" -> openNotificationAccessSettings(result)
             "hasNotificationPermission" -> result.success(Permissions.notificationsEnabled(context))
             "openNotificationSettings" -> openSettings(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -98,6 +102,20 @@ class ScreenTimeHandler(private val context: Context) : MethodChannel.MethodCall
                 result,
             )
             else -> result.notImplemented()
+        }
+    }
+
+    // The page for just this app isn't on every phone; fall back to the full list.
+    private fun openNotificationAccessSettings(result: MethodChannel.Result) {
+        val component = ComponentName(context, NotificationBlocker::class.java).flattenToString()
+        try {
+            openSettings(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component),
+                result,
+            )
+        } catch (e: ActivityNotFoundException) {
+            openSettings(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), result)
         }
     }
 

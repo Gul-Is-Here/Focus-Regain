@@ -16,6 +16,7 @@ import 'package:regain_app/modules/schedule_editor/schedule_editor_view_model.da
 import 'package:regain_app/modules/settings/settings_view.dart';
 
 import 'fakes.dart';
+import 'permissions_test.dart' show returnFromSettings;
 import 'test_app.dart';
 
 /// The Blocking tab's own list, not the search field's inner Scrollable.
@@ -234,6 +235,76 @@ void main() {
     expect(find.text('Video'), findsNothing);
   });
 
+  testWidgets('blocking: blocked apps\' notifications can be silenced', (
+    tester,
+  ) async {
+    final screenTime = FakeScreenTime()
+      ..notificationAccess = false
+      ..installed = [appOf('Chat', AppCategory.social)]
+      ..rules = const BlockingRules(alwaysBlocked: {'com.Chat'});
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Blocking').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Silence blocked apps'), findsOneWidget);
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(screenTime.notificationAccessOpened, 1);
+
+    screenTime.notificationAccess = true;
+    await returnFromSettings(tester);
+    expect(find.text('Silence blocked apps'), findsNothing);
+    expect(
+      find.text(
+        'The app stays closed. Its notifications wait until the block ends.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('focus: new session offers to silence notifications', (
+    tester,
+  ) async {
+    final screenTime = FakeScreenTime()
+      ..notificationAccess = false
+      ..installed = [appOf('Chat')];
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Focus').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('distractions stopped'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(FocusView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Start focus session'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Silence notifications'), findsOneWidget);
+    // The short test sheet leaves the card under the pinned start button.
+    tester
+        .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on'))
+        .onPressed!();
+    await tester.pumpAndSettle();
+    expect(screenTime.notificationAccessOpened, 1);
+
+    screenTime.notificationAccess = true;
+    await returnFromSettings(tester);
+    expect(find.text('Silence notifications'), findsNothing);
+  });
+
   testWidgets('blocking: badge, dismiss tip, one-tap block, category search', (
     tester,
   ) async {
@@ -263,7 +334,11 @@ void main() {
     expect(find.text('0 restricted'), findsOneWidget);
 
     // Only the social app offers "+ Block"; the other one shows Configure.
-    await tester.ensureVisible(find.text('+ Block'));
+    await tester.scrollUntilVisible(
+      find.text('+ Block'),
+      200,
+      scrollable: pageScrollable,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Configure'), findsOneWidget);
     await tester.tap(find.text('+ Block'));

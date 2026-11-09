@@ -52,6 +52,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Checks which app is on screen so apps the user chose to block can be covered with a pause screen." />
         </service>
+        <!-- Holds back notifications from blocked apps once the user allows Notification access. -->
+        <service
+            android:name=".NotificationBlocker"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

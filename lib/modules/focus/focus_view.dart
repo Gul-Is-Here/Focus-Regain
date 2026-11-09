@@ -1225,6 +1225,40 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
                             ),
                           ),
                         ),
+                        if (!controller.notificationAccess.value) ...[
+                          const SizedBox(height: 12),
+                          GlassCard(
+                            padding: EdgeInsets.zero,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 4,
+                                ),
+                                leading: Icon(
+                                  Icons.notifications_paused_outlined,
+                                  color: _violet(scheme),
+                                ),
+                                title: Text(
+                                  'Silence notifications',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: const Text(
+                                  'Turn on Notification access so no app '
+                                  'disturbs you until the session ends.',
+                                ),
+                                trailing: TextButton(
+                                  onPressed:
+                                      controller.openNotificationAccessSettings,
+                                  child: const Text('Turn on'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         Row(
                           children: [

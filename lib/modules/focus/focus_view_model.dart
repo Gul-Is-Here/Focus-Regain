@@ -42,6 +42,9 @@ class FocusViewModel extends GetxController {
   final active = Rxn<FocusSession>();
   final remaining = Duration.zero.obs;
 
+  /// Notification access lets a session hold back every app's notifications.
+  final notificationAccess = true.obs;
+
   /// "Now" for every live counter (Focus tab and Dashboard). Ticks each second
   /// while a session runs, and at midnight, so only the widgets reading it
   /// rebuild. Counters are derived from saved timestamps, never incremented.
@@ -213,6 +216,7 @@ class FocusViewModel extends GetxController {
           await _screenTime.hasOverlayPermission();
       history.assignAll(await _screenTime.getFocusHistory());
       focusGoalMinutes.value = _settings.focusGoalMinutes;
+      notificationAccess.value = await _screenTime.hasNotificationAccess();
       if (!ready) {
         final unavailable =
             !await _screenTime.hasOverlayPermission() &&
@@ -259,6 +263,9 @@ class FocusViewModel extends GetxController {
       screenTimeToday.value = null;
     }
   }
+
+  Future<void> openNotificationAccessSettings() =>
+      _screenTime.openNotificationAccessSettings();
 
   void toggleApp(String packageName) => selected.contains(packageName)
       ? selected.remove(packageName)

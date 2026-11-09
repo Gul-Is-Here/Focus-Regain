@@ -1,5 +1,7 @@
 package com.focuseregain.app
 
+import java.util.Calendar
+
 sealed class BlockReason {
     data class Focus(val endsAt: Long) : BlockReason()
     data object Always : BlockReason()
@@ -32,6 +34,29 @@ object BlockDecider {
             ?.let { return BlockReason.Scheduled(it.name, it.endMinute) }
         val limit = rules.dailyLimits[pkg] ?: return null
         return if (usedMinutes() >= limit) BlockReason.LimitReached(limit) else null
+    }
+
+    /** ISO weekday (Monday = 1) and minute of the day of [cal]. */
+    fun clock(cal: Calendar): Pair<Int, Int> =
+        (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1 to // Calendar: Sunday = 1
+            cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+
+    /** When [reason] stops applying after [now], or null if it never does (always blocked). */
+    fun endsAt(reason: BlockReason, now: Long): Long? = when (reason) {
+        is BlockReason.Focus -> reason.endsAt
+        BlockReason.Always -> null
+        is BlockReason.Scheduled -> Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, reason.endMinute / 60)
+            set(Calendar.MINUTE, reason.endMinute % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1) // overnight: ends tomorrow
+        }.timeInMillis
+        is BlockReason.LimitReached -> Calendar.getInstance().apply {
+            timeInMillis = startOfDay(now)
+            add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
     }
 
     fun isActive(s: BlockSchedule, isoDay: Int, minute: Int): Boolean {

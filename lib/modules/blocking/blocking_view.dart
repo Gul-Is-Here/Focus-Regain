@@ -323,6 +323,21 @@ class _RulesOverview extends GetView<BlockingViewModel> {
                     onDismiss: () =>
                         controller.batteryTipDismissed.value = true,
                   ),
+                // Not tied to having rules, so blocking an app doesn't make the list jump.
+                if (!controller.notificationAccess.value &&
+                    !controller.notificationTipDismissed.value)
+                  _TipCard(
+                    icon: Icons.notifications_paused_outlined,
+                    title: 'Silence blocked apps',
+                    text:
+                        'Hold back their notifications until the block '
+                        'ends. Turn on Notification access for Regain '
+                        'Focus.',
+                    action: 'Turn on',
+                    onAction: controller.openNotificationAccessSettings,
+                    onDismiss: () =>
+                        controller.notificationTipDismissed.value = true,
+                  ),
                 if (rules.dailyLimits.isNotEmpty &&
                     !controller.notificationsAllowed.value)
                   _TipCard(
@@ -353,10 +368,15 @@ class _RulesOverview extends GetView<BlockingViewModel> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        rules.style == BlockStyle.block
-                            ? 'The app stays closed.'
-                            : 'A short breathing pause first. After that you '
-                                  'can choose to open the app for 5 minutes.',
+                        (rules.style == BlockStyle.block
+                                ? 'The app stays closed.'
+                                : 'A short breathing pause first. After that '
+                                      'you can choose to open the app for 5 '
+                                      'minutes.') +
+                            (controller.notificationAccess.value
+                                ? ' Its notifications wait until the block '
+                                      'ends.'
+                                : ''),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

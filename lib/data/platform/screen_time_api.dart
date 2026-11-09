@@ -51,6 +51,12 @@ abstract interface class ScreenTimeApi {
   /// Saves the rules and starts or stops the blocking service to match.
   Future<void> setBlockingRules(BlockingRules rules);
 
+  /// "Notification access": lets the app hold back blocked apps'
+  /// notifications until the block ends. Optional.
+  Future<bool> hasNotificationAccess();
+
+  Future<void> openNotificationAccessSettings();
+
   /// Needed for limit warnings (Android 13+ asks for it; users can also turn it off).
   Future<bool> hasNotificationPermission();
 

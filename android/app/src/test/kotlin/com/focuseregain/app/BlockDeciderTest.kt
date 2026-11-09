@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Calendar
 
 class BlockDeciderTest {
     private fun opened(pkg: String, t: Long) = UsageEventRecord(pkg, "Main", RESUMED, t)
@@ -59,5 +60,22 @@ class BlockDeciderTest {
         assertEquals(BlockReason.Focus(1_000), BlockDecider.reason("video", rules, focus, mon, 600) { 0 })
         assertEquals(BlockReason.Focus(1_000), BlockDecider.reason("chat", rules, focus, mon, 600) { 0 })
         assertNull(BlockDecider.reason("maps", rules, focus, mon, 600) { 0 })
+    }
+
+    private fun at(day: Int, hour: Int, minute: Int = 0): Long = Calendar.getInstance().apply {
+        set(2026, Calendar.NOVEMBER, day, hour, minute, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    @Test
+    fun blocksEndWhenTheirRuleDoes() {
+        val now = at(9, 10) // Monday 10:00
+        assertEquals(mon to 600, BlockDecider.clock(Calendar.getInstance().apply { timeInMillis = now }))
+        assertEquals(now + 1_000L, BlockDecider.endsAt(BlockReason.Focus(now + 1_000L), now))
+        assertNull(BlockDecider.endsAt(BlockReason.Always, now))
+        assertEquals(at(9, 17), BlockDecider.endsAt(BlockReason.Scheduled("Work", 17 * 60), now))
+        // Overnight schedule seen after midnight's start: it ends tomorrow morning.
+        assertEquals(at(10, 7), BlockDecider.endsAt(BlockReason.Scheduled("Night", 7 * 60), at(9, 23)))
+        assertEquals(at(10, 0), BlockDecider.endsAt(BlockReason.LimitReached(30), now))
     }
 }

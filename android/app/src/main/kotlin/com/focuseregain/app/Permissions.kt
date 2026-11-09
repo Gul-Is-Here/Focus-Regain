@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -55,6 +56,11 @@ object Permissions {
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+    /** "Notification access" for [NotificationBlocker], granted in Settings. */
+    fun hasNotificationAccess(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java)
+            .isNotificationListenerAccessGranted(ComponentName(context, NotificationBlocker::class.java))
 
     /** Covers the Android 13+ runtime permission and the user turning notifications off. */
     fun notificationsEnabled(context: Context): Boolean =

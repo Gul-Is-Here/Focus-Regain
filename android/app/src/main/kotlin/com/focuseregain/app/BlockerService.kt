@@ -33,6 +33,7 @@ class BlockerService : Service() {
 
         /** Starts the service if a rule or focus session exists and the permissions are granted, else stops it. */
         fun sync(context: Context) {
+            NotificationBlocker.sweep()
             val intent = Intent(context, BlockerService::class.java)
             val hasWork = !BlockingStore.rules(context).isEmpty || FocusStore.active(context) != null
             val shouldRun = hasWork &&
@@ -74,6 +75,7 @@ class BlockerService : Service() {
     /** End time of the focus session the notification shows, so it is only rebuilt when that changes. */
     private var shownFocusEnd: Long? = null
     private var lastCoveredAt = 0L
+    private var sweptMinute = 0L
 
     private var usageDay = 0L
     private var usageAt = 0L
@@ -123,6 +125,11 @@ class BlockerService : Service() {
                 return
             }
         }
+        // Schedules start and limits run out as time passes: clear what newly blocked apps already show.
+        if (now / 60_000L != sweptMinute) {
+            sweptMinute = now / 60_000L
+            NotificationBlocker.sweep()
+        }
         if (!getSystemService(PowerManager::class.java).isInteractive) return
         val recent = UsageEventsReader.read(this, now - LOOKBACK_MS, now, setOf(UsageCalculator.RESUMED))
         val (opened, upTo) = BlockDecider.latestOpened(recent, handledUpTo)
@@ -132,9 +139,7 @@ class BlockerService : Service() {
         val pkg = current ?: return
         if (pkg in protectedApps) return
         val rules = BlockingStore.rules(this)
-        val cal = Calendar.getInstance()
-        val isoDay = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1 // Calendar: Sunday = 1
-        val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val (isoDay, minute) = BlockDecider.clock(Calendar.getInstance())
 
         val limit = rules.dailyLimits[pkg]
         val used = if (limit != null) usedMinutesToday(pkg, now) else 0

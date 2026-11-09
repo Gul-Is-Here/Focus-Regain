@@ -71,6 +71,7 @@ object FocusStore {
         val now = System.currentTimeMillis()
         val session = FocusSession(now, now + minutes * 60_000L, packages, strict)
         prefs(context).edit().putString(KEY_ACTIVE, session.toJson().toString()).apply()
+        FocusQuiet.on(context)
         return session
     }
 
@@ -96,6 +97,7 @@ object FocusStore {
             .remove(KEY_ACTIVE)
             .putString(KEY_HISTORY, history.toString())
             .apply()
+        FocusQuiet.off(context)
         if (endedAt >= session.endsAt) notifyDone(context, session)
     }
 

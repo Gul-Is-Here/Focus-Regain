@@ -106,6 +106,16 @@ class FakeScreenTime implements ScreenTimeApi {
     savedRules.add(rules);
   }
 
+  bool notificationAccess = true;
+  int notificationAccessOpened = 0;
+
+  @override
+  Future<bool> hasNotificationAccess() async => notificationAccess;
+
+  @override
+  Future<void> openNotificationAccessSettings() async =>
+      notificationAccessOpened++;
+
   @override
   Future<bool> hasNotificationPermission() async => notifications;
 

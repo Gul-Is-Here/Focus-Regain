@@ -85,6 +85,13 @@ class ScreenTimeChannel implements ScreenTimeApi {
       _channel.invokeMethod('setBlockingRules', jsonEncode(rules.toJson()));
 
   @override
+  Future<bool> hasNotificationAccess() => _bool('hasNotificationAccess');
+
+  @override
+  Future<void> openNotificationAccessSettings() =>
+      _channel.invokeMethod('openNotificationAccessSettings');
+
+  @override
   Future<bool> hasNotificationPermission() =>
       _bool('hasNotificationPermission');
 
