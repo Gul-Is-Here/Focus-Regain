@@ -58,9 +58,16 @@ object Permissions {
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
     /** "Notification access" for [NotificationBlocker], granted in Settings. */
-    fun hasNotificationAccess(context: Context): Boolean =
-        context.getSystemService(NotificationManager::class.java)
-            .isNotificationListenerAccessGranted(ComponentName(context, NotificationBlocker::class.java))
+    fun hasNotificationAccess(context: Context): Boolean {
+        val component = ComponentName(context, NotificationBlocker::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            return context.getSystemService(NotificationManager::class.java)
+                .isNotificationListenerAccessGranted(component)
+        }
+        // Before Android 8.1 there is no API for it; Settings keeps the enabled listeners here.
+        return Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+            ?.split(':')?.contains(component.flattenToString()) == true
+    }
 
     /** Covers the Android 13+ runtime permission and the user turning notifications off. */
     fun notificationsEnabled(context: Context): Boolean =

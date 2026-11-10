@@ -32,12 +32,21 @@ _Info _infoOf(AppPermission p) => switch (p) {
         'session ends.',
     how: 'Turn on "Show notifications".',
   ),
+  AppPermission.notificationAccess => (
+    icon: Icons.do_not_disturb_on_outlined,
+    name: 'Notification access',
+    why:
+        'Keeps every app quiet during a focus session: turns on Do Not '
+        'Disturb and holds back notifications from apps you block. Regain '
+        'Focus never reads what they say.',
+    how: 'Tap Regain Focus in the list, then turn on "Allow notification access".',
+  ),
 };
 
 class PermissionsView extends GetView<PermissionsViewModel> {
   const PermissionsView({super.key});
 
-  static const _count = 3;
+  static final _count = AppPermission.values.length;
 
   @override
   Widget build(BuildContext context) {

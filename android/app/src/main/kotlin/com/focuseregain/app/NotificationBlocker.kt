@@ -1,6 +1,7 @@
 package com.focuseregain.app
 
 import android.app.Notification
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.util.Calendar
@@ -59,6 +60,8 @@ class NotificationBlocker : NotificationListenerService() {
             val end = BlockDecider.endsAt(reason, now)
             when {
                 end == null -> cancelNotification(sbn.key)
+                // Snoozing needs Android 8; before that, focus still has Do Not Disturb.
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> continue
                 reason is BlockReason.Focus -> snoozeNotification(sbn.key, minOf(end - now, FOCUS_RECHECK_MS))
                 else -> snoozeNotification(sbn.key, end - now)
             }

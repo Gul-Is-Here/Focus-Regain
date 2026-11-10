@@ -11,10 +11,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Limit warnings and the blocking notification (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- No backup or phone-to-phone transfer: Firebase Auth's sign-in keys are tied to this
+         phone's keystore, so a restored copy breaks Google sign-in ("Could not generate an
+         encryption key for Generic IDP"). It also keeps usage data on this phone, as the
+         privacy policy says. -->
     <application
-        android:label="Regain Focus"
+        android:label="Regain Focus: App Blocker"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

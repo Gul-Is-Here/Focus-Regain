@@ -30,6 +30,7 @@ void main() {
       ..access = false
       ..overlay = false
       ..notifications = false
+      ..notificationAccess = false
       ..batteryUnrestricted = false; // optional: never asked here
     await startApp(
       tester,
@@ -64,8 +65,15 @@ void main() {
 
     screenTime.notifications = true;
     await returnFromSettings(tester);
+    expect(find.text('Allow notification access'), findsOneWidget);
+
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(screenTime.notificationAccessOpened, 1);
+    screenTime.notificationAccess = true;
+    await returnFromSettings(tester);
     expect(find.text("You're all set"), findsOneWidget);
-    expect(find.text('Allowed'), findsNWidgets(3));
+    expect(find.text('Allowed'), findsNWidgets(4));
 
     await tester.tap(find.text('Go to dashboard'));
     await tester.pumpAndSettle();

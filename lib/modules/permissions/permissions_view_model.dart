@@ -6,7 +6,7 @@ import '../../data/platform/screen_time_api.dart';
 
 /// In the order the user is asked for them. Battery optimization isn't one:
 /// blocking works without the exemption, so it's only a tip on the Blocking tab.
-enum AppPermission { usageAccess, overlay, notifications }
+enum AppPermission { usageAccess, overlay, notifications, notificationAccess }
 
 /// Walks through every permission, one step at a time. The app opens only
 /// once all of them are allowed.
@@ -18,15 +18,16 @@ class PermissionsViewModel extends GetxController {
   final granted = <AppPermission>{}.obs;
   final loading = true.obs;
 
-  /// Installed from an APK file: Android locks two of the switches until
+  /// Installed from an APK file: Android locks three of the switches until
   /// "restricted settings" are allowed in App info.
   final restrictedSettings = false.obs;
 
-  /// The step can be locked by restricted settings (usage access, overlay).
+  /// The step can be locked by restricted settings (all but notifications).
   bool get currentMayBeLocked =>
       restrictedSettings.value &&
       (current == AppPermission.usageAccess ||
-          current == AppPermission.overlay);
+          current == AppPermission.overlay ||
+          current == AppPermission.notificationAccess);
   AppLifecycleListener? _lifecycle;
 
   /// The first one still missing, or null when all are allowed.
@@ -42,6 +43,8 @@ class PermissionsViewModel extends GetxController {
     if (await api.hasOverlayPermission() || !await api.canRequestOverlay())
       AppPermission.overlay,
     if (await api.hasNotificationPermission()) AppPermission.notifications,
+    // Also lets focus sessions turn on Do Not Disturb.
+    if (await api.hasNotificationAccess()) AppPermission.notificationAccess,
   };
 
   @override
@@ -93,6 +96,8 @@ class PermissionsViewModel extends GetxController {
         AppPermission.usageAccess => _screenTime.openUsageAccessSettings(),
         AppPermission.overlay => _screenTime.openOverlaySettings(),
         AppPermission.notifications => _screenTime.openNotificationSettings(),
+        AppPermission.notificationAccess =>
+          _screenTime.openNotificationAccessSettings(),
       };
     } on Exception {
       Get.snackbar(
