@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0E1323</color>
+    <!-- Icon tile where only a solid colour fits (splash screen); matches the icon gradient. -->
+    <color name="icon_tile">#22403A</color>
     <color name="splash_background">#273338</color>
 </resources>

@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../app/widgets/app_logo.dart';
+
 import 'package:get/get.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -145,7 +148,6 @@ class AuthHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final dark = scheme.brightness == Brightness.dark;
     return Column(
       children: [
         ExcludeSemantics(
@@ -178,19 +180,7 @@ class AuthHero extends StatelessWidget {
                       ],
                     ),
                   ),
-                  child: Center(
-                    child: ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (rect) => LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: dark
-                            ? const [AppColors.sage, AppColors.green]
-                            : [scheme.primary, scheme.secondary],
-                      ).createShader(rect),
-                      child: const Icon(Icons.spa_rounded, size: 36),
-                    ),
-                  ),
+                  child: const Center(child: AppLogo(size: 40)),
                 ),
               ),
             ),

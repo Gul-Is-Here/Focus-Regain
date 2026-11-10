@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../app/widgets/app_logo.dart';
+
 import 'package:get/get.dart';
 
 import '../../app/theme/app_colors.dart';
@@ -320,15 +323,7 @@ class _Emblem extends StatelessWidget {
                       ],
               ),
               alignment: Alignment.center,
-              child: ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (rect) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: colors,
-                ).createShader(rect),
-                child: const Icon(Icons.spa_rounded, size: 88),
-              ),
+              child: const AppLogo(size: 96),
             ),
           ],
         ),
