@@ -1,0 +1,61 @@
+TITLE
+Regain Focus: App Blocker
+
+SHORT
+App blocker & screen time tracker: block apps, focus timer, beat phone addiction
+
+FULL
+Regain Focus is an app blocker, screen time tracker and focus timer in one. It helps you beat phone addiction, cut down on social media and get your time back for study, work and the people around you.
+
+See where your screen time goes, block distracting apps, set daily app limits and start a focus session that keeps your phone quiet. No ads, no account needed, and your screen time data stays on your phone.
+
+WHY REGAIN FOCUS
+✅ App blocker for social media, games, video and any distracting app
+✅ Screen time tracker with daily totals, top apps and a 7-day trend
+✅ Daily limits per app or for a whole category, like 1 hour of social media
+✅ Focus timer with Pomodoro rounds and strict mode
+✅ Silent focus: Do Not Disturb plus held-back notifications
+✅ Block schedules for work, study and bedtime
+✅ Mindful pause: a breathing break before a blocked app opens
+✅ Home-screen widget and a Quick Settings tile
+✅ Private by design: usage data never leaves your phone
+
+🚫 APP BLOCKER
+Pick the apps that steal your time and block them in seconds. A blocked app shows a block screen and sends you back. Your phone app, Settings and alarms are never blocked.
+
+📊 SCREEN TIME TRACKER
+See today's screen time against your daily goal, your most used apps and your last 7 days. A home-screen widget shows today's total at a glance.
+
+⏳ DAILY APP LIMITS
+Give an app a daily budget, or set one budget for a whole category: 1 hour of social media shared by every social app, new ones included. You get a heads-up at 80%, and the apps are blocked once time is up.
+
+🎯 FOCUS TIMER, POMODORO & STRICT MODE
+Start a 15, 25, 50 or 90 minute session, or run Pomodoro rounds with short breaks in between. Block the apps you choose, or block everything except the apps you need. With strict mode there's no early exit, even if you close the app or restart your phone. Start a session in one tap from Quick Settings or the widget.
+
+🔕 NO NOTIFICATIONS WHILE YOU FOCUS
+During a session, Regain Focus turns on Do Not Disturb and holds back notifications from every app, including chats. They come back when the session ends, so nothing is lost. Alarms and music keep working.
+
+📅 BLOCK SCHEDULES
+Set recurring block times for work hours, study time or a phone-free bedtime. Blocking turns on and off by itself.
+
+🌿 MINDFUL PAUSE
+Prefer a gentle nudge? Mindful pause shows a short breathing exercise and asks if you really want to open the app.
+
+🔥 STREAKS & STATS
+Build a streak for every day under your screen time goal, track your focus minutes and get a weekly recap.
+
+🔒 YOUR DATA STAYS ON YOUR PHONE
+Screen time, app list and blocking rules are stored on your device and never uploaded. Regain Focus never reads your notifications. An account is optional and only needed for reminders. No ads, no selling data, no tracking.
+
+PERFECT FOR
+• Students who want to study without distractions
+• Anyone trying to reduce screen time or stop doomscrolling
+• Remote workers who want deep work and better productivity
+• Anyone starting a digital detox or building self-control
+
+PERMISSIONS
+• Usage access: to measure screen time and detect when a blocked app opens
+• Display over other apps: to show the block screen
+• Notification access: to hold back notifications and turn on Do Not Disturb during focus
+
+Download Regain Focus, block distracting apps and take back your time today.

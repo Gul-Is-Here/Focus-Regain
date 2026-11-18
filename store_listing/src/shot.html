@@ -1,49 +1,68 @@
 <!doctype html>
-<!-- One Play phone screenshot, 1080x1920. Pick it with ?n=1..7; edit the
-     headlines in SHOTS below, then run store_listing/render.sh. -->
+<!-- One Play phone screenshot, 1080x1920, in the app's dark lime/violet palette.
+     Pick it with ?n=1..7; edit SHOTS below, then run store_listing/render.sh.
+     Captures in raw/ are full emulator screens (any width, 9:41 status bar). -->
 <html>
 <head>
 <meta charset="utf-8">
 <style>
   @font-face { font-family: Jakarta; font-weight: 500; src: url(../../assets/fonts/PlusJakartaSans-500.ttf); }
+  @font-face { font-family: Jakarta; font-weight: 700; src: url(../../assets/fonts/PlusJakartaSans-700.ttf); }
   @font-face { font-family: Jakarta; font-weight: 800; src: url(../../assets/fonts/PlusJakartaSans-800.ttf); }
+  :root { --bg: #0A0A0A; --lime: #D4FF3F; --violet: #7C7CFF; --text: #FAFAFA; --muted: #8A8A8A; }
   html, body { margin: 0; }
   body {
     width: 1080px; height: 1920px; overflow: hidden; position: relative;
-    font-family: Jakarta, sans-serif; color: #EEF2EC;
-    background:
-      radial-gradient(900px 620px at 85% 105%, rgba(97,135,100,.55), transparent 70%),
-      radial-gradient(700px 500px at 0% 0%, rgba(156,176,128,.22), transparent 70%),
-      linear-gradient(180deg, #1C262A 0%, #273338 100%);
+    font-family: Jakarta, sans-serif; color: var(--text); background: var(--bg);
   }
-  .copy { position: absolute; top: 84px; left: 80px; right: 80px; text-align: center; }
-  h1 { margin: 0; font-weight: 800; font-size: 68px; line-height: 1.08; letter-spacing: -1.5px; }
-  h1 em { font-style: normal; color: #A9C08B; }
-  p { margin: 18px 0 0; font-weight: 500; font-size: 32px; line-height: 1.3; color: #B3C0B8; }
-  /* The real screen, status bar and home bar trimmed, scaled evenly (no stretch). */
-  .screen {
-    position: absolute; left: 130px; top: 318px; width: 820px; height: 1628px;
-    border-radius: 56px 56px 0 0; overflow: hidden;
-    box-shadow: 0 0 0 2px rgba(238,242,236,.10), 0 30px 90px rgba(0,0,0,.45);
+  /* Glows: violet up top, lime behind the phone. */
+  .glow { position: absolute; border-radius: 50%; filter: blur(120px); }
+  .glow.v { width: 760px; height: 560px; left: 520px; top: -260px; background: rgba(124,124,255,.30); }
+  .glow.l { width: 900px; height: 900px; left: 90px; top: 980px; background: rgba(212,255,63,.20); }
+  /* A faint dot grid that fades out toward the bottom. */
+  .grid {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1.6px, transparent 1.6px);
+    background-size: 36px 36px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 55%);
   }
-  .screen img { display: block; width: 820px; margin-top: calc(-70px * 820 / 1080); }
+  .copy { position: absolute; top: 96px; left: 80px; right: 80px; text-align: center; }
+  .tag {
+    display: inline-block; padding: 10px 22px; border-radius: 999px;
+    font-weight: 700; font-size: 24px; letter-spacing: 3px; color: var(--lime);
+    border: 2px solid rgba(212,255,63,.35); background: rgba(212,255,63,.08);
+  }
+  h1 { margin: 26px 0 0; font-weight: 800; font-size: 76px; line-height: 1.04; letter-spacing: -2px; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--lime); }
+  p { margin: 20px 0 0; font-weight: 500; font-size: 34px; line-height: 1.3; color: var(--muted); }
+  /* Phone: dark bezel with a light top edge, the real screen inside. */
+  .phone {
+    position: absolute; left: 50%; top: 452px; transform: translateX(-50%);
+    width: 690px; padding: 14px; border-radius: 76px; background: #141414;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.14), 0 0 0 2px rgba(255,255,255,.08),
+      0 60px 120px rgba(0,0,0,.7), 0 0 80px rgba(212,255,63,.12);
+  }
+  .phone img { display: block; width: 100%; border-radius: 62px; }
 </style>
 </head>
 <body>
-<div class="copy"><h1 id="h"></h1><p id="s"></p></div>
-<div class="screen"><img id="img" alt=""></div>
+<div class="glow v"></div><div class="glow l"></div><div class="grid"></div>
+<div class="copy"><span class="tag" id="t"></span><h1 id="h"></h1><p id="s"></p></div>
+<div class="phone"><img id="img" alt=""></div>
 <script>
   const SHOTS = [
-    ['01_dashboard',    '<em>Screen time</em> at a glance', "Today's total against your own daily target"],
-    ['05_blocking',     'Block what <em>pulls you in</em>', 'Always, on a schedule, or with a mindful pause'],
-    ['10_focus_active', 'Stay in <em>focus mode</em>', 'Chosen apps stay blocked until the timer ends'],
-    ['07_rules',        'Set a <em>daily limit</em> per app', 'Blocked for the rest of the day once time is up'],
-    ['08_schedule',     'Block on <em>your schedule</em>', 'Work hours, bedtime, any days you pick'],
-    ['03_dash_week',    'Watch your <em>week</em> improve', 'Top categories and 7 days against your target'],
-    ['04_focus_idle',   'Build a daily <em>focus habit</em>', 'Focus goals, streaks and distractions stopped'],
+    ['01_dashboard',    'SCREEN TIME',  '<em>Screen time</em> at a glance', "Today's total against your own daily goal"],
+    ['05_blocking',     'APP BLOCKER',  'Block what <em>pulls you in</em>',      'Always, on a schedule, or with a mindful pause'],
+    ['10_focus_active', 'FOCUS MODE',   'Stay in <em>deep focus</em>',           'Pomodoro rounds keep distracting apps blocked'],
+    ['06_new_session',  'YOUR RULES',   'Focus <em>your way</em>',               'Strict mode, Pomodoro, or allow only what you need'],
+    ['07_rules',        'DAILY LIMITS', 'Set a <em>daily limit</em>',            'Per app or for a whole category of apps'],
+    ['08_schedule',     'SCHEDULES',    'Block on <em>your schedule</em>',       'Work hours, bedtime, any days you pick'],
+    ['03_dash_week',    'PROGRESS',     'See your <em>progress</em>',      'Streaks, top categories and your last 7 days'],
   ];
   const n = Number(new URLSearchParams(location.search).get('n') || 1);
-  const [file, head, sub] = SHOTS[n - 1];
+  const [file, tag, head, sub] = SHOTS[n - 1];
+  document.getElementById('t').textContent = tag;
   document.getElementById('h').innerHTML = head;
   document.getElementById('s').textContent = sub;
   document.getElementById('img').src = '../raw/' + file + '.png';

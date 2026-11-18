@@ -181,6 +181,9 @@ Future<void> main() async {
       endsAt: now.add(const Duration(minutes: 32)),
       packages: {_pkg('Loopwave'), _pkg('Circle'), _pkg('Headlines')},
       strict: false,
+      round: 2,
+      rounds: 4,
+      breakMinutes: 5,
     );
   }
 
