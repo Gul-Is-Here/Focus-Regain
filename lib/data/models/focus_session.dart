@@ -6,6 +6,9 @@ class FocusSession {
     required this.packages,
     required this.strict,
     this.endedAt,
+    this.round = 1,
+    this.rounds = 1,
+    this.breakMinutes = 0,
   });
 
   factory FocusSession.fromJson(Map<String, Object?> json) => FocusSession(
@@ -14,6 +17,9 @@ class FocusSession {
     packages: {for (final p in json['packages']! as List) p as String},
     strict: json['strict'] as bool? ?? false,
     endedAt: json['endedAt'] == null ? null : _time(json['endedAt']!),
+    round: (json['round'] as num?)?.toInt() ?? 1,
+    rounds: (json['rounds'] as num?)?.toInt() ?? 1,
+    breakMinutes: (json['breakMinutes'] as num?)?.toInt() ?? 0,
   );
 
   final DateTime startedAt;
@@ -25,6 +31,12 @@ class FocusSession {
 
   /// Null while running.
   final DateTime? endedAt;
+
+  /// Pomodoro: round [round] of [rounds], [breakMinutes] off between rounds.
+  /// A plain session is round 1 of 1.
+  final int round;
+  final int rounds;
+  final int breakMinutes;
 
   Duration get planned => endsAt.difference(startedAt);
 

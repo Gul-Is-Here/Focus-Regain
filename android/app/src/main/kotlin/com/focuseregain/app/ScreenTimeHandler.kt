@@ -70,6 +70,8 @@ class ScreenTimeHandler(private val context: Context) : MethodChannel.MethodCall
                     minutes = call.argument<Int>("minutes")!!,
                     packages = call.argument<List<String>>("packages")!!.toSet(),
                     strict = call.argument<Boolean>("strict")!!,
+                    rounds = call.argument<Int>("rounds") ?: 1,
+                    breakMinutes = call.argument<Int>("breakMinutes") ?: 0,
                 )
                 BlockerService.sync(context)
                 result.success(session.toJson().toString())
@@ -80,6 +82,9 @@ class ScreenTimeHandler(private val context: Context) : MethodChannel.MethodCall
                 result.success(stopped)
             }
             "getFocusHistory" -> result.success(FocusStore.historyJson(context))
+            "getFocusBreak" -> result.success(FocusStore.nextRound(context)?.toJson()?.toString())
+            "requestFocusTile" -> result.success(FocusTileService.requestAdd(context))
+            "requestWidget" -> result.success(FocusWidget.requestPin(context))
             "getInterceptionsToday" -> result.success(BlockingStore.interceptionsToday(context))
             "configureWeeklyRecap" -> {
                 WeeklyRecap.configure(

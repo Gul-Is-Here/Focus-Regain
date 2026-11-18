@@ -5,7 +5,7 @@ import 'app_colors.dart';
 abstract final class AppTheme {
   static const fontFamily = 'PlusJakartaSans';
 
-  // Indigo accents on neutral grey/white surfaces (the seed alone tints every
+  // The palette's hues on near-white surfaces (the seed alone would tint every
   // surface lavender). Text colours keep 4.5:1+ contrast on all surfaces.
   static final light = _build(
     ColorScheme.fromSeed(
@@ -53,7 +53,7 @@ abstract final class AppTheme {
       surfaceContainerHigh: AppColors.surfaceContainerHigh,
       surfaceContainerHighest: AppColors.surfaceContainerHighest,
       inverseSurface: AppColors.inverseSurface,
-      onInverseSurface: AppColors.slate,
+      onInverseSurface: AppColors.background,
       inversePrimary: AppColors.inversePrimary,
     ),
   );
@@ -161,7 +161,7 @@ abstract final class AppTheme {
     );
   }
 
-  /// Indigo for the active tab (from the dashboard mockup).
+  /// Violet (the second accent) for the active tab.
   static Color _navAccent(ColorScheme scheme) =>
       AppColors.pick(AppColors.indigo, scheme.brightness);
 
@@ -186,7 +186,7 @@ abstract final class AppTheme {
   /// Equal-width digits so timers and minutes don't jitter while counting.
   static const tabularFigures = [FontFeature.tabularFigures()];
 
-  /// Violet to mint: the focus ring and the main call to action.
+  /// Lime into violet: the focus ring.
   static List<Color> focusGradient(ColorScheme scheme) => [
     scheme.primary,
     scheme.primaryContainer,

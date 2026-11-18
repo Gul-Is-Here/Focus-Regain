@@ -28,4 +28,10 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         BlockerService.sync(this)
     }
+
+    // Leaving the app is when today's total and target are most likely to have changed.
+    override fun onPause() {
+        super.onPause()
+        FocusWidget.refresh(this)
+    }
 }

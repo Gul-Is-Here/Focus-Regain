@@ -53,7 +53,7 @@ class AuthPage extends StatelessWidget {
               top: 280,
               right: -90,
               child: glow(
-                (dark ? AppColors.green : scheme.secondary).withValues(
+                (dark ? AppColors.limeDim : scheme.secondary).withValues(
                   alpha: dark ? 0.22 : 0.10,
                 ),
                 320,

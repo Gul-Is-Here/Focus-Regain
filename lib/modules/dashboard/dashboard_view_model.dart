@@ -8,6 +8,7 @@ import '../../data/models/app_category.dart';
 import '../../data/models/app_usage.dart';
 import '../../data/models/daily_usage.dart';
 import '../../data/platform/screen_time_api.dart';
+import '../../data/repositories/review_prompt.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/usage_history_repository.dart';
 
@@ -160,6 +161,7 @@ class DashboardViewModel extends GetxController {
         DailyUsage(day: today, minutes: total.inMinutes),
       ]);
       streak.value = underTargetStreak(past, targetMinutes.value);
+      _askForReview(streak.value);
       refreshFailed.value = false;
       status.value = DashboardStatus.ready;
     } on Exception {
@@ -177,4 +179,10 @@ class DashboardViewModel extends GetxController {
 
   Future<void> openUsageAccessSettings() =>
       _screenTime.openUsageAccessSettings();
+
+  void _askForReview(int days) {
+    if (Get.isRegistered<ReviewPrompt>()) {
+      unawaited(Get.find<ReviewPrompt>().onStreak(days));
+    }
+  }
 }

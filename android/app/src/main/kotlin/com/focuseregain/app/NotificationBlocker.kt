@@ -73,19 +73,26 @@ class NotificationBlocker : NotificationListenerService() {
         if (focus != null) return BlockReason.Focus(focus.endsAt)
         val rules = BlockingStore.rules(this)
         val (isoDay, minute) = BlockDecider.clock(Calendar.getInstance().apply { timeInMillis = now })
-        val reason = BlockDecider.reason(pkg, rules, null, isoDay, minute) {
-            usedMinutesToday(pkg, now)
-        } ?: return null
+        val today by lazy { usageToday(now) }
+        val reason = BlockDecider.reason(
+            pkg, rules, null, isoDay, minute,
+            categoryOf = { AppCategories.of(this, it) },
+            categoryMinutes = { category ->
+                minutes(today.filterKeys { AppCategories.of(this, it) == category }.values.sum())
+            },
+        ) { minutes(today[pkg]) } ?: return null
         // "Open anyway" from the mindful pause lets its notifications through too.
         if (rules.pauseStyle && BlockingStore.allowedUntil(this, pkg) > now) return null
         return reason
     }
 
-    // shortcut: reads today's events on the main thread, only for apps with a daily limit; move it
-    // to a worker if a notification-heavy app with a limit makes the phone stutter.
-    private fun usedMinutesToday(pkg: String, now: Long): Int {
+    // shortcut: reads today's events on the main thread, only for apps with a limit (their own or
+    // their category's); move it to a worker if a notification-heavy app makes the phone stutter.
+    private fun usageToday(now: Long): Map<String, Long> {
         val dayStart = startOfDay(now)
         val events = UsageEventsReader.read(this, dayStart, now, UsageCalculator.EVENT_TYPES)
-        return ((UsageCalculator.foregroundTimes(events, dayStart, now)[pkg] ?: 0L) / 60_000L).toInt()
+        return UsageCalculator.foregroundTimes(events, dayStart, now)
     }
+
+    private fun minutes(ms: Long?): Int = ((ms ?: 0L) / 60_000L).toInt()
 }

@@ -16,9 +16,13 @@ class SettingsRepository {
   static const _dailyTargetKey = 'daily_target_minutes';
   static const _themeModeKey = 'theme_mode';
   static const _focusPackagesKey = 'focus_packages';
+  static const _focusAllowOnlyKey = 'focus_allow_only';
+  static const _focusAllowedKey = 'focus_allowed';
   static const _weeklyRecapKey = 'weekly_recap';
   static const _focusGoalKey = 'focus_goal_minutes';
   static const _rememberMeKey = 'remember_me';
+  static const _noAccountKey = 'no_account';
+  static const _reviewAskedKey = 'review_asked';
   static const _deviceIdKey = 'device_id';
   static const _activeSyncedDayKey = 'active_synced_day';
   static const _openedPushesKey = 'opened_pushes';
@@ -52,6 +56,17 @@ class SettingsRepository {
 
   Future<void> setRememberMe(bool on) => _prefs.setBool(_rememberMeKey, on);
 
+  /// Chose "Continue without account": the app works fully on the phone,
+  /// only server reminders need an account.
+  bool get noAccount => _prefs.getBool(_noAccountKey) ?? false;
+
+  Future<void> setNoAccount(bool on) => _prefs.setBool(_noAccountKey, on);
+
+  /// The store rating prompt was requested once (see ReviewPrompt).
+  bool get reviewAsked => _prefs.getBool(_reviewAskedKey) ?? false;
+
+  Future<void> setReviewAsked() => _prefs.setBool(_reviewAskedKey, true);
+
   /// Monday-morning summary of last week. On unless the user turns it off.
   bool get weeklyRecap => _prefs.getBool(_weeklyRecapKey) ?? true;
 
@@ -71,7 +86,8 @@ class SettingsRepository {
     final name = _prefs.getString(_themeModeKey);
     return ThemeMode.values.firstWhere(
       (m) => m.name == name,
-      orElse: () => ThemeMode.system,
+      // Dark is the app's main look; users can still pick light or system.
+      orElse: () => ThemeMode.dark,
     );
   }
 
@@ -84,6 +100,19 @@ class SettingsRepository {
 
   Future<void> setFocusPackages(Set<String> packages) =>
       _prefs.setStringList(_focusPackagesKey, packages.toList());
+
+  /// Focus sessions block every app except [focusAllowed].
+  bool get focusAllowOnly => _prefs.getBool(_focusAllowOnlyKey) ?? false;
+
+  Future<void> setFocusAllowOnly(bool on) =>
+      _prefs.setBool(_focusAllowOnlyKey, on);
+
+  /// Apps kept open in "allow only" focus sessions, offered again next time.
+  Set<String> get focusAllowed =>
+      (_prefs.getStringList(_focusAllowedKey) ?? const []).toSet();
+
+  Future<void> setFocusAllowed(Set<String> packages) =>
+      _prefs.setStringList(_focusAllowedKey, packages.toList());
 
   /// Random id for this installation (the doc id of its push registration).
   Future<String> deviceId() async {

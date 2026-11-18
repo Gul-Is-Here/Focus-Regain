@@ -69,8 +69,12 @@ object WeeklyRecap {
         )
     }
 
+    /** The daily screen-time target set in the app (3 h until it first syncs). */
+    fun targetMinutes(context: Context): Int =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(KEY_TARGET, 180)
+
     fun post(context: Context) {
-        val target = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(KEY_TARGET, 180)
+        val target = targetMinutes(context)
         val today = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)

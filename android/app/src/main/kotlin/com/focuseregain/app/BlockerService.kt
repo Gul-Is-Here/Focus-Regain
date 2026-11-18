@@ -35,7 +35,8 @@ class BlockerService : Service() {
         fun sync(context: Context) {
             NotificationBlocker.sweep()
             val intent = Intent(context, BlockerService::class.java)
-            val hasWork = !BlockingStore.rules(context).isEmpty || FocusStore.active(context) != null
+            val hasWork = !BlockingStore.rules(context).isEmpty || FocusStore.active(context) != null ||
+                FocusStore.nextRound(context) != null
             val shouldRun = hasWork &&
                 Permissions.hasUsageAccess(context) &&
                 Permissions.canDrawOverlays(context)
@@ -72,8 +73,8 @@ class BlockerService : Service() {
     /** App currently on screen, as far as the latest app-opened event tells. */
     private var current: String? = null
     private var lastCoveredPkg: String? = null
-    /** End time of the focus session the notification shows, so it is only rebuilt when that changes. */
-    private var shownFocusEnd: Long? = null
+    /** What the notification shows (session end, or break end), so it is only rebuilt when that changes. */
+    private var shownUntil: Long? = null
     private var lastCoveredAt = 0L
     private var sweptMinute = 0L
 
@@ -102,7 +103,7 @@ class BlockerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Must be called promptly after startForegroundService, even if we stop right away.
         startInForeground()
-        if (BlockingStore.rules(this).isEmpty && FocusStore.active(this) == null) {
+        if (BlockingStore.rules(this).isEmpty && FocusStore.active(this) == null && FocusStore.nextRound(this) == null) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -116,11 +117,13 @@ class BlockerService : Service() {
 
     private fun checkForegroundApp() {
         val now = System.currentTimeMillis()
-        // Checked even with the screen off so a session ends (and says so) on time.
+        // Checked even with the screen off so a session ends (and says so) on time, and the
+        // next Pomodoro round starts when its break is over.
         val focus = FocusStore.active(this, now)
-        if (focus?.endsAt != shownFocusEnd) {
+        val next = if (focus == null) FocusStore.nextRound(this) else null
+        if ((focus?.endsAt ?: next?.startedAt) != shownUntil) {
             startInForeground()
-            if (focus == null && BlockingStore.rules(this).isEmpty) {
+            if (focus == null && next == null && BlockingStore.rules(this).isEmpty) {
                 stopSelf()
                 return
             }
@@ -142,10 +145,18 @@ class BlockerService : Service() {
         val (isoDay, minute) = BlockDecider.clock(Calendar.getInstance())
 
         val limit = rules.dailyLimits[pkg]
-        val used = if (limit != null) usedMinutesToday(pkg, now) else 0
+        val used = if (limit != null) minutes(usageToday(now)[pkg]) else 0
         if (limit != null) warnIfNearLimit(pkg, limit, used)
+        val category = if (rules.categoryLimits.isEmpty()) -1 else AppCategories.of(this, pkg)
+        val categoryLimit = rules.categoryLimits[category]
+        val categoryUsed = if (categoryLimit != null) categoryMinutes(category, now) else 0
+        if (categoryLimit != null) warnIfNearCategoryLimit(category, categoryLimit, categoryUsed)
 
-        val reason = BlockDecider.reason(pkg, rules, focus, isoDay, minute) { used } ?: return
+        val reason = BlockDecider.reason(
+            pkg, rules, focus, isoDay, minute,
+            categoryOf = { category },
+            categoryMinutes = { categoryUsed },
+        ) { used } ?: return
         // Focus sessions are always a hard block: "open anyway" would defeat them.
         val pause = rules.pauseStyle && reason !is BlockReason.Focus
         if (pause && BlockingStore.allowedUntil(this, pkg) > now) return
@@ -157,7 +168,8 @@ class BlockerService : Service() {
         startActivity(BlockActivity.intent(this, pkg, message(reason), pause))
     }
 
-    private fun usedMinutesToday(pkg: String, now: Long): Int {
+    /** Today's foreground time per app, re-read at most every [USAGE_REFRESH_MS]. */
+    private fun usageToday(now: Long): Map<String, Long> {
         val dayStart = startOfDay(now)
         if (dayStart != usageDay || now - usageAt > USAGE_REFRESH_MS) {
             val events = UsageEventsReader.read(
@@ -167,8 +179,13 @@ class BlockerService : Service() {
             usageDay = dayStart
             usageAt = now
         }
-        return ((usageToday[pkg] ?: 0L) / 60_000L).toInt()
+        return usageToday
     }
+
+    private fun categoryMinutes(category: Int, now: Long): Int =
+        minutes(usageToday(now).filterKeys { AppCategories.of(this, it) == category }.values.sum())
+
+    private fun minutes(ms: Long?): Int = ((ms ?: 0L) / 60_000L).toInt()
 
     private fun message(reason: BlockReason): String = when (reason) {
         is BlockReason.Focus -> "You're in a focus session until ${clock(reason.endsAt)}."
@@ -176,6 +193,8 @@ class BlockerService : Service() {
         is BlockReason.Scheduled -> "Paused for ${reason.name} until %02d:%02d."
             .format(reason.endMinute / 60, reason.endMinute % 60)
         is BlockReason.LimitReached -> "You've used your ${formatMinutes(reason.limitMinutes)} for today."
+        is BlockReason.CategoryLimitReached ->
+            "You've used your ${formatMinutes(reason.limitMinutes)} of ${AppCategories.label(reason.category)} for today."
     }
 
     private fun clock(ms: Long): String {
@@ -186,24 +205,34 @@ class BlockerService : Service() {
     private fun warnIfNearLimit(pkg: String, limit: Int, used: Int) {
         if (used >= limit || used < ceil(limit * WARN_AT)) return
         if (!warned.add("$pkg@$usageDay")) return
+        val label = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0))
+        } catch (e: PackageManager.NameNotFoundException) {
+            return
+        }
+        warn(pkg.hashCode(), "${formatMinutes(limit - used)} left on $label", limit)
+    }
+
+    private fun warnIfNearCategoryLimit(category: Int, limit: Int, used: Int) {
+        if (used >= limit || used < ceil(limit * WARN_AT)) return
+        if (!warned.add("category$category@$usageDay")) return
+        warn("category$category".hashCode(), "${formatMinutes(limit - used)} left for ${AppCategories.label(category)}", limit)
+    }
+
+    private fun warn(id: Int, title: String, limit: Int) {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(WARNING_CHANNEL, "Limit warnings", NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
-        val label = try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0))
-        } catch (e: PackageManager.NameNotFoundException) {
-            return
-        }
         val notification = notificationBuilder(WARNING_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_focus)
-            .setContentTitle("${formatMinutes(limit - used)} left on $label")
+            .setContentTitle(title)
             .setContentText("Your ${formatMinutes(limit)} daily limit is almost used up.")
             .setAutoCancel(true)
             .build()
-        manager.notify(pkg.hashCode(), notification)
+        manager.notify(id, notification)
     }
 
     private fun notificationBuilder(channel: String): Notification.Builder =
@@ -224,15 +253,24 @@ class BlockerService : Service() {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val focus = FocusStore.active(this)
-        shownFocusEnd = focus?.endsAt
+        val next = if (focus == null) FocusStore.nextRound(this) else null
+        shownUntil = focus?.endsAt ?: next?.startedAt
         val builder = notificationBuilder(SERVICE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_focus)
             .setContentIntent(openApp)
             .setOngoing(true)
-        if (focus != null) {
+        if (focus == null && next != null) {
+            builder
+                .setContentTitle("Break · round ${next.round} of ${next.rounds} next")
+                .setContentText("Apps are open until ${clock(next.startedAt)}.")
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setWhen(next.startedAt)
+                .setShowWhen(true)
+        } else if (focus != null) {
             // The system counts down by itself, so the notification never needs updating.
             builder
-                .setContentTitle("Focus session")
+                .setContentTitle(if (focus.rounds > 1) "Focus · round ${focus.round} of ${focus.rounds}" else "Focus session")
                 .setContentText("Apps you picked are blocked until ${clock(focus.endsAt)}.")
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)

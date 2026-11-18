@@ -811,15 +811,14 @@ class _GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // Dark: sage to green with dark text (5:1+ under the label).
-    final foreground = dark ? AppColors.onSage : Colors.white;
+    // Lime with black text in both themes: the palette's call to action.
+    const foreground = AppColors.onLime;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: _radius,
         boxShadow: [
           BoxShadow(
-            color: (dark ? AppColors.green : const Color(0xFFA855F7))
-                .withValues(alpha: 0.4),
+            color: AppColors.limeDim.withValues(alpha: dark ? 0.4 : 0.3),
             blurRadius: 25,
             spreadRadius: -4,
             offset: const Offset(0, 8),
@@ -831,15 +830,7 @@ class _GradientButton extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: _radius,
-            gradient: LinearGradient(
-              colors: dark
-                  ? AppColors.accentGradient
-                  : const [
-                      Color(0xFF7C3AED),
-                      Color(0xFF9333EA),
-                      Color(0xFF4F46E5),
-                    ],
-            ),
+            gradient: LinearGradient(colors: AppColors.accentGradient),
           ),
           child: InkWell(
             borderRadius: _radius,
@@ -857,10 +848,7 @@ class _GradientButton extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      icon,
-                      color: dark ? foreground : const Color(0xFFE9D5FF),
-                    ),
+                    Icon(icon, color: foreground),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(

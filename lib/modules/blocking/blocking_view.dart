@@ -338,7 +338,8 @@ class _RulesOverview extends GetView<BlockingViewModel> {
                     onDismiss: () =>
                         controller.notificationTipDismissed.value = true,
                   ),
-                if (rules.dailyLimits.isNotEmpty &&
+                if ((rules.dailyLimits.isNotEmpty ||
+                        rules.categoryLimits.isNotEmpty) &&
                     !controller.notificationsAllowed.value)
                   _TipCard(
                     icon: Icons.notifications_outlined,
@@ -416,6 +417,55 @@ class _RulesOverview extends GetView<BlockingViewModel> {
                       );
                     },
                   ),
+                if (controller.limitableCategories.isNotEmpty) ...[
+                  const SizedBox(height: 28),
+                  Text(
+                    'Category limits',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'One daily budget shared by all apps of a kind',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GlassCard(
+                    padding: EdgeInsets.zero,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Column(
+                        children: [
+                          for (final c in controller.limitableCategories)
+                            ListTile(
+                              title: Text(c.label),
+                              subtitle: Text(
+                                '${controller.appsIn(c)} '
+                                '${controller.appsIn(c) == 1 ? 'app' : 'apps'}',
+                              ),
+                              trailing: Text(
+                                rules.categoryLimits[c] == null
+                                    ? 'No limit'
+                                    : '${formatMinutes(rules.categoryLimits[c]!)} a day',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: rules.categoryLimits[c] == null
+                                      ? scheme.onSurfaceVariant
+                                      : _mint(scheme),
+                                ),
+                              ),
+                              onTap: () => showModalBottomSheet<void>(
+                                context: context,
+                                showDragHandle: true,
+                                builder: (_) => _CategoryLimitSheet(c),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 28),
                 Row(
                   children: [
@@ -574,6 +624,8 @@ class _StatusCard extends StatelessWidget {
         '${rules.alwaysBlocked.length} always blocked',
       if (rules.dailyLimits.isNotEmpty)
         _count(rules.dailyLimits.length, 'daily limit'),
+      if (rules.categoryLimits.isNotEmpty)
+        _count(rules.categoryLimits.length, 'category limit'),
       if (rules.schedules.isNotEmpty)
         _count(rules.schedules.length, 'schedule'),
     ];
@@ -662,7 +714,7 @@ class _TipCard extends StatelessWidget {
             colors: [
               mint.withValues(alpha: dark ? 0.1 : 0.08),
               dark
-                  ? AppColors.slate.withValues(alpha: 0.6)
+                  ? AppColors.background.withValues(alpha: 0.6)
                   : scheme.surfaceContainerLowest,
             ],
           ),
@@ -715,7 +767,7 @@ class _TipCard extends StatelessWidget {
                           style: FilledButton.styleFrom(
                             backgroundColor: mint,
                             foregroundColor: dark
-                                ? AppColors.onSage
+                                ? AppColors.onLime
                                 : Colors.white,
                             minimumSize: const Size(0, 44),
                             shape: RoundedRectangleBorder(
@@ -816,11 +868,8 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
     final mint = _mint(scheme);
-    final foreground = selected
-        ? (dark ? AppColors.onSage : Colors.white)
-        : scheme.onSurfaceVariant;
+    final foreground = selected ? AppColors.onLime : scheme.onSurfaceVariant;
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
@@ -828,11 +877,7 @@ class _Segment extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: _radius,
           gradient: selected
-              ? LinearGradient(
-                  colors: dark
-                      ? const [AppColors.sage, AppColors.sageDeep]
-                      : [const Color(0xFF059669), mint],
-                )
+              ? LinearGradient(colors: AppColors.accentGradient)
               : null,
           boxShadow: selected
               ? [
@@ -940,7 +985,7 @@ class _AddScheduleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final indigo = scheme.brightness == Brightness.dark
-        ? AppColors.sage
+        ? AppColors.lime
         : AppColors.indigo[1];
     return TextButton.icon(
       style: TextButton.styleFrom(
@@ -1134,8 +1179,6 @@ class _AppRulesSheet extends GetView<BlockingViewModel> {
 
   final InstalledApp app;
 
-  static const _limitChoices = [15, 30, 60, 120];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1143,13 +1186,6 @@ class _AppRulesSheet extends GetView<BlockingViewModel> {
       child: Obx(() {
         final rules = controller.rules.value;
         final limit = rules.dailyLimits[app.packageName];
-        final choices = <int?>[
-          null,
-          if (kDebugMode) 1, // quick on-device test of the limit path
-          ..._limitChoices,
-          if (limit != null && !_limitChoices.contains(limit) && limit != 1)
-            limit,
-        ];
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
@@ -1182,29 +1218,90 @@ class _AppRulesSheet extends GetView<BlockingViewModel> {
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final c in choices)
-                    ChoiceChip(
-                      label: Text(
-                        c == null
-                            ? 'Off'
-                            : c == 1
-                            ? '1 min (test)'
-                            : formatMinutes(c),
-                      ),
-                      selected: limit == c,
-                      onSelected: (_) =>
-                          controller.setDailyLimit(app.packageName, c),
-                    ),
-                ],
+              _LimitChips(
+                limit: limit,
+                onSelected: (c) => controller.setDailyLimit(app.packageName, c),
               ),
             ],
           ),
         );
       }),
+    );
+  }
+}
+
+/// Off, then the usual daily limits (and the current one if it's unusual).
+class _LimitChips extends StatelessWidget {
+  const _LimitChips({required this.limit, required this.onSelected});
+
+  final int? limit;
+  final ValueChanged<int?> onSelected;
+
+  static const _choices = [15, 30, 60, 120];
+
+  @override
+  Widget build(BuildContext context) {
+    final limit = this.limit;
+    final choices = <int?>[
+      null,
+      if (kDebugMode) 1, // quick on-device test of the limit path
+      ..._choices,
+      if (limit != null && !_choices.contains(limit) && limit != 1) limit,
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final c in choices)
+          ChoiceChip(
+            label: Text(
+              c == null
+                  ? 'Off'
+                  : c == 1
+                  ? '1 min (test)'
+                  : formatMinutes(c),
+            ),
+            selected: limit == c,
+            onSelected: (_) => onSelected(c),
+          ),
+      ],
+    );
+  }
+}
+
+class _CategoryLimitSheet extends GetView<BlockingViewModel> {
+  const _CategoryLimitSheet(this.category);
+
+  final AppCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(category.label, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              'Time on all these apps adds up. Once the total reaches the '
+              'limit, they are blocked for the rest of the day. New apps of '
+              'this kind count too.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Obx(
+              () => _LimitChips(
+                limit: controller.rules.value.categoryLimits[category],
+                onSelected: (c) => controller.setCategoryLimit(category, c),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

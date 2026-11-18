@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Icon tile where only a solid colour fits (splash screen); matches the icon gradient. -->
-    <color name="icon_tile">#22403A</color>
-    <color name="splash_background">#273338</color>
+    <color name="splash_background">#0A0A0A</color>
+    <!-- Circle behind the mark on the launch screen: the app's card colour. -->
+    <color name="splash_icon_background">#161616</color>
 </resources>

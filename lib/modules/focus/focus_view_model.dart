@@ -8,6 +8,7 @@ import '../../app/utils/streak.dart';
 import '../../data/models/focus_session.dart';
 import '../../data/models/installed_app.dart';
 import '../../data/platform/screen_time_api.dart';
+import '../../data/repositories/review_prompt.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/repositories/usage_history_repository.dart';
 import '../notifications/notification_center.dart';
@@ -33,13 +34,37 @@ class FocusViewModel extends GetxController {
   static const minMinutes = 5;
   static const maxMinutes = 180;
 
+  /// Pomodoro: rounds of the chosen length, with short breaks between.
+  static const pomodoroRounds = 4;
+  static const pomodoroBreakMinutes = 5;
+
   final status = FocusStatus.loading.obs;
   final minutes = 25.obs;
   final strict = false.obs;
+  final pomodoro = false.obs;
   late final selected = _settings.focusPackages.obs;
+
+  /// Allowlist mode: block every app except [allowed].
+  late final allowOnly = _settings.focusAllowOnly.obs;
+  late final allowed = _settings.focusAllowed.obs;
+
+  /// The list the sheet's checkboxes edit: apps to block, or apps to allow.
+  RxSet<String> get picked => allowOnly.value ? allowed : selected;
+
+  /// What the session will block. Native code still skips protected apps
+  /// (dialer, settings, launcher, this app).
+  Set<String> get packagesToBlock => allowOnly.value
+      ? {
+          for (final a in apps)
+            if (!allowed.contains(a.packageName)) a.packageName,
+        }
+      : selected.toSet();
   final apps = <InstalledApp>[].obs;
   final query = ''.obs;
   final active = Rxn<FocusSession>();
+
+  /// On a Pomodoro break: the next round, which starts at its startedAt.
+  final nextRound = Rxn<FocusSession>();
   final remaining = Duration.zero.obs;
 
   /// Notification access lets a session hold back every app's notifications.
@@ -215,6 +240,9 @@ class FocusViewModel extends GetxController {
           await _screenTime.hasUsageAccess() &&
           await _screenTime.hasOverlayPermission();
       history.assignAll(await _screenTime.getFocusHistory());
+      if (Get.isRegistered<ReviewPrompt>()) {
+        unawaited(Get.find<ReviewPrompt>().onStreak(streak));
+      }
       focusGoalMinutes.value = _settings.focusGoalMinutes;
       notificationAccess.value = await _screenTime.hasNotificationAccess();
       if (!ready) {
@@ -230,7 +258,11 @@ class FocusViewModel extends GetxController {
         return;
       }
       if (apps.isEmpty) apps.assignAll(await _screenTime.getInstalledApps());
-      _setActive(await _screenTime.getActiveFocus());
+      final session = await _screenTime.getActiveFocus();
+      _setActive(
+        session,
+        nextRound: session == null ? await _screenTime.getFocusBreak() : null,
+      );
     } on Exception {
       _ticker?.cancel();
       status.value = FocusStatus.error;
@@ -267,36 +299,42 @@ class FocusViewModel extends GetxController {
   Future<void> openNotificationAccessSettings() =>
       _screenTime.openNotificationAccessSettings();
 
-  void toggleApp(String packageName) => selected.contains(packageName)
-      ? selected.remove(packageName)
-      : selected.add(packageName);
+  void toggleApp(String packageName) => picked.contains(packageName)
+      ? picked.remove(packageName)
+      : picked.add(packageName);
 
   /// True when every app in the current search results is picked.
   bool get allVisibleSelected =>
       visibleApps.isNotEmpty &&
-      visibleApps.every((a) => selected.contains(a.packageName));
+      visibleApps.every((a) => picked.contains(a.packageName));
 
   /// Picks every app in the search results, or clears them if all are picked.
   /// Native code still skips protected apps (dialer, settings, launcher, us).
   void toggleAllVisible() {
     final packages = visibleApps.map((a) => a.packageName).toSet();
     if (allVisibleSelected) {
-      selected.removeWhere(packages.contains);
+      picked.removeWhere(packages.contains);
     } else {
-      selected.addAll(packages.where((p) => !selected.contains(p)));
+      picked.addAll(packages.where((p) => !picked.contains(p)));
     }
   }
 
   Future<void> start() async {
     // One session at a time (native also returns the running one).
-    if (selected.isEmpty || active.value != null) return;
+    final packages = packagesToBlock;
+    if (packages.isEmpty || active.value != null) return;
     try {
       final session = await _screenTime.startFocus(
         minutes: minutes.value,
-        packages: selected.toSet(),
+        packages: packages,
         strict: strict.value,
+        rounds: pomodoro.value ? pomodoroRounds : 1,
+        breakMinutes: pomodoro.value ? pomodoroBreakMinutes : 0,
       );
-      await _settings.setFocusPackages(selected.toSet());
+      await _settings.setFocusAllowOnly(allowOnly.value);
+      allowOnly.value
+          ? await _settings.setFocusAllowed(allowed.toSet())
+          : await _settings.setFocusPackages(selected.toSet());
       _setActive(session);
       _syncReminders();
     } on Exception {
@@ -328,15 +366,15 @@ class FocusViewModel extends GetxController {
 
   void _setActive(
     FocusSession? session, {
+    FocusSession? nextRound,
     FocusStatus idleStatus = FocusStatus.idle,
   }) {
     _ticker?.cancel();
     active.value = session;
-    if (session == null) {
-      status.value = idleStatus;
-      return;
-    }
-    status.value = FocusStatus.running;
+    this.nextRound.value = nextRound;
+    status.value = session == null ? idleStatus : FocusStatus.running;
+    // A break ticks too: its countdown shows, and the next round starts at its end.
+    if (session == null && nextRound == null) return;
     _tick();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -356,12 +394,16 @@ class FocusViewModel extends GetxController {
   void _tick() {
     final now = DateTime.now();
     clock.value = now;
-    final left = active.value!.endsAt.difference(now);
+    final session = active.value;
+    final left = (session?.endsAt ?? nextRound.value!.startedAt).difference(
+      now,
+    );
     if (left > Duration.zero) {
-      remaining.value = left;
+      if (session != null) remaining.value = left;
       return;
     }
-    // Over: the native side records it and sends the "done" notification.
+    // Over: the native side records it, sends the "done" notification and
+    // starts the next Pomodoro round when a break ends.
     remaining.value = Duration.zero;
     _ticker?.cancel();
     refreshState();

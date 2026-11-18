@@ -103,8 +103,8 @@ class AmbientBackground extends StatelessWidget {
             radius: 0.8,
             colors: [
               dark
-                  ? AppColors.deepGreen.withValues(alpha: 0.45)
-                  : const Color(0xFF8B5CF6).withValues(alpha: 0.05),
+                  ? AppColors.limeContainer.withValues(alpha: 0.45)
+                  : AppColors.violetAccent.withValues(alpha: 0.06),
               Colors.transparent,
             ],
           ),

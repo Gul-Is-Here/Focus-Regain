@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:regain_app/app/widgets/gradient_button.dart';
 import 'package:regain_app/data/repositories/auth_repository.dart';
 import 'package:regain_app/modules/auth/auth_view_model.dart';
+import 'package:regain_app/modules/dashboard/dashboard_view_model.dart';
 import 'package:regain_app/modules/settings/settings_view.dart';
 
 import 'fakes.dart';
@@ -59,6 +60,35 @@ void main() {
     await tap(tester, cta('Log in'));
     expect(auth.calls.last, 'logIn  alex@example.com ');
     expect(find.text('Take back your time'), findsOneWidget);
+  });
+
+  testWidgets('splash plays, then opens the first screen', (tester) async {
+    await startApp(
+      tester,
+      auth: FakeAuth(user: null),
+      splash: true,
+      settle: false,
+    );
+    expect(find.text('Take back your time'), findsOneWidget);
+    expect(find.text('Welcome back'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Take back your time'), findsNothing);
+  });
+
+  testWidgets('splash opens the tabs once when signed in', (tester) async {
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      splash: true,
+      settle: false,
+    );
+    expect(find.text('Take back your time'), findsOneWidget);
+    await tester.pumpAndSettle();
+    // The tabs live at "/": the splash must not answer to it and replay.
+    expect(find.text('Take back your time'), findsNothing);
+    expect(find.text('Dashboard'), findsWidgets);
+    await Get.delete<DashboardViewModel>(force: true);
   });
 
   testWidgets('Remember me is saved and on by default', (tester) async {
@@ -157,14 +187,10 @@ void main() {
     expect(find.text('Continue with Apple'), findsNothing);
   });
 
-  testWidgets(
-    'iOS: Apple sign-in is offered',
-    (tester) async {
-      await startApp(tester, auth: FakeAuth(user: null));
-      expect(find.text('Continue with Apple'), findsOneWidget);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
+  testWidgets('iOS: Apple sign-in is offered', (tester) async {
+    await startApp(tester, auth: FakeAuth(user: null));
+    expect(find.text('Continue with Apple'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('Settings: sign out returns to log in', (tester) async {
     final auth = FakeAuth();
@@ -188,6 +214,46 @@ void main() {
 
     expect(auth.calls, ['signOut']);
     expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Continue without account opens the app', (tester) async {
+    final auth = FakeAuth(user: null);
+    final repo = await startApp(tester, auth: auth);
+    await tap(tester, find.text('Continue without account'));
+    expect(repo.noAccount, isTrue);
+    expect(find.text('Take back your time'), findsOneWidget); // Onboarding.
+    expect(auth.calls, isEmpty);
+  });
+
+  testWidgets('no account: Settings offers to log in for reminders', (
+    tester,
+  ) async {
+    final repo = await startApp(
+      tester,
+      auth: FakeAuth(user: null),
+      prefs: {'onboarding_done': true, 'no_account': true},
+    );
+    expect(find.text('Welcome back'), findsNothing); // Log in skipped.
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    final list = find
+        .descendant(
+          of: find.byType(SettingsView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Reminders need an account'),
+      200,
+      scrollable: list,
+    );
+    await tap(tester, find.text('Log in or sign up'), scrollable: list);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
+
+    // Signing in clears the choice, so signing out comes back to Log in.
+    await tap(tester, find.text('Continue with Google'));
+    expect(repo.noAccount, isFalse);
   });
 
   testWidgets('large text (200%): log in and sign up lay out', (tester) async {

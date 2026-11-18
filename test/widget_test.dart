@@ -292,7 +292,7 @@ void main() {
     await tester.tap(find.text('Start focus session'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Silence notifications'), findsOneWidget);
+    await scrollSheetTo(tester, find.text('Silence notifications'));
     // The short test sheet leaves the card under the pinned start button.
     tester
         .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on'))
@@ -303,6 +303,45 @@ void main() {
     screenTime.notificationAccess = true;
     await returnFromSettings(tester);
     expect(find.text('Silence notifications'), findsNothing);
+  });
+
+  testWidgets('blocking: a category limit covers all apps of that kind', (
+    tester,
+  ) async {
+    final screenTime = FakeScreenTime()
+      ..installed = [
+        appOf('Chat', AppCategory.social),
+        appOf('Feed', AppCategory.social),
+        appOf('Misc'),
+      ];
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Blocking').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Social networking'),
+      200,
+      scrollable: pageScrollable,
+    );
+    expect(find.text('2 apps'), findsOneWidget);
+    expect(find.text('Other apps'), findsNothing); // No limit for a mix.
+
+    await tester.tap(find.text('Social networking'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '1 h'));
+    await tester.pumpAndSettle();
+    expect(screenTime.savedRules.last.categoryLimits, {AppCategory.social: 60});
+    Navigator.of(tester.element(find.byType(ChoiceChip).first)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('1 h a day'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('1 category limit'),
+      -200,
+      scrollable: pageScrollable,
+    );
   });
 
   testWidgets('blocking: badge, dismiss tip, one-tap block, category search', (
@@ -426,8 +465,7 @@ void main() {
     expect(Get.find<FocusViewModel>().minutes.value, 50);
     expect(find.text('50 min'), findsNWidgets(2)); // headline + chip
 
-    await tester.ensureVisible(find.text('Select all'));
-    await tester.pumpAndSettle();
+    await scrollSheetTo(tester, find.text('Select all'));
     await tester.tap(find.text('Select all'));
     await tester.pumpAndSettle();
     expect(find.text('Apps to block (2)', findRichText: true), findsOneWidget);
@@ -507,9 +545,82 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.text('Privacy'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Privacy'));
     await tester.pumpAndSettle();
     expect(find.textContaining('stored only on this phone'), findsOneWidget);
+  });
+
+  testWidgets('settings: Rate Regain Focus opens the store page', (
+    tester,
+  ) async {
+    var opened = 0;
+    final repo = await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      openStore: () async => opened++,
+    );
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Rate Regain Focus'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Rate Regain Focus'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(repo.reviewAsked, isTrue); // No automatic prompt after this.
+  });
+
+  testWidgets('settings: tile and widget prompts, or how to add them', (
+    tester,
+  ) async {
+    final screenTime = FakeScreenTime();
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Settings').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Quick Settings tile'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Quick Settings tile'));
+    await tester.pumpAndSettle();
+    expect(screenTime.tileRequests, 1);
+    expect(find.text('Add it in Quick Settings'), findsNothing);
+
+    screenTime.tilePrompt = false; // Android 12 and older.
+    await tester.tap(find.text('Quick Settings tile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add it in Quick Settings'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5)); // Let the snackbar go.
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Home-screen widget'));
+    await tester.pumpAndSettle();
+    expect(screenTime.widgetRequests, 1);
+    screenTime.widgetPrompt = false;
+    await tester.tap(find.text('Home-screen widget'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add it from your home screen'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('focus: start a session, see the countdown, stop it', (
@@ -580,6 +691,92 @@ void main() {
           .first,
     );
     expect(find.textContaining('Stopped after'), findsOneWidget);
+  });
+
+  testWidgets('focus: Pomodoro starts rounds, a break can be ended', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final screenTime = FakeScreenTime()
+      ..installed = [appOf('Chat')]
+      ..focusBreak = FocusSession(
+        startedAt: now.add(const Duration(minutes: 4)),
+        endsAt: now.add(const Duration(minutes: 29)),
+        packages: const {'com.Chat'},
+        strict: false,
+        round: 2,
+        rounds: 4,
+        breakMinutes: 5,
+      );
+    await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Focus').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Break · round 2 of 4 next'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'End'));
+    await tester.pumpAndSettle();
+    expect(screenTime.focusBreak, isNull);
+    expect(find.text('Break · round 2 of 4 next'), findsNothing);
+
+    final focus = Get.find<FocusViewModel>()
+      ..selected.add('com.Chat')
+      ..pomodoro.value = true;
+    await focus.start();
+    await tester.pump();
+    expect(screenTime.activeFocus!.rounds, FocusViewModel.pomodoroRounds);
+    expect(
+      screenTime.activeFocus!.breakMinutes,
+      FocusViewModel.pomodoroBreakMinutes,
+    );
+    expect(find.textContaining('Round 1 of 4'), findsOneWidget);
+    await Get.delete<FocusViewModel>(force: true);
+  });
+
+  testWidgets('focus: allow only chosen apps blocks all the others', (
+    tester,
+  ) async {
+    final screenTime = FakeScreenTime()
+      ..installed = [appOf('Chat'), appOf('Maps'), appOf('Video')];
+    final repo = await startApp(
+      tester,
+      prefs: {'onboarding_done': true},
+      screenTime: screenTime,
+    );
+    await tester.tap(find.text('Focus').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('distractions stopped'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(FocusView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.text('Start focus session'));
+    await tester.pumpAndSettle();
+    await scrollSheetTo(tester, find.text('Allow only chosen'));
+    await tester.tap(find.text('Allow only chosen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apps to allow (0)', findRichText: true), findsOneWidget);
+
+    await scrollSheetTo(tester, find.widgetWithText(CheckboxListTile, 'Maps'));
+    await tester.tap(find.widgetWithText(CheckboxListTile, 'Maps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Allowed during focus'), findsOneWidget);
+
+    await Get.find<FocusViewModel>().start();
+    await tester.pumpAndSettle();
+    expect(screenTime.activeFocus!.packages, {'com.Chat', 'com.Video'});
+    expect(repo.focusAllowOnly, isTrue);
+    expect(repo.focusAllowed, {'com.Maps'});
+    expect(repo.focusPackages, isEmpty); // The block list is kept apart.
+    await Get.delete<FocusViewModel>(force: true);
   });
 
   testWidgets('focus home shows today, yesterday, streak and stats', (
@@ -887,4 +1084,19 @@ void main() {
       '1:02:03',
     );
   });
+}
+
+/// Scrolls the new-session sheet until [finder] is built and on screen.
+Future<void> scrollSheetTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find
+        .descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
 }

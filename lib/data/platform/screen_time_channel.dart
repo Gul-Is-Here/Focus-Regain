@@ -110,16 +110,32 @@ class ScreenTimeChannel implements ScreenTimeApi {
     required int minutes,
     required Set<String> packages,
     required bool strict,
+    int rounds = 1,
+    int breakMinutes = 0,
   }) async => _session(
     (await _channel.invokeMethod<String>('startFocus', {
       'minutes': minutes,
       'packages': packages.toList(),
       'strict': strict,
+      'rounds': rounds,
+      'breakMinutes': breakMinutes,
     }))!,
   );
 
   @override
+  Future<FocusSession?> getFocusBreak() async {
+    final json = await _channel.invokeMethod<String>('getFocusBreak');
+    return json == null ? null : _session(json);
+  }
+
+  @override
   Future<bool> stopFocus() => _bool('stopFocus');
+
+  @override
+  Future<bool> requestFocusTile() => _bool('requestFocusTile');
+
+  @override
+  Future<bool> requestWidget() => _bool('requestWidget');
 
   @override
   Future<List<FocusSession>> getFocusHistory() async {

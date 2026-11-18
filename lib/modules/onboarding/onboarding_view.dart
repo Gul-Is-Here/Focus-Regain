@@ -271,9 +271,9 @@ class _Emblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
-    final glow = dark ? AppColors.green : scheme.primary;
+    final glow = dark ? AppColors.limeDim : scheme.primary;
     final colors = dark
-        ? const [AppColors.sage, AppColors.green, AppColors.deepGreen]
+        ? const [AppColors.lime, AppColors.limeDim, AppColors.limeContainer]
         : [scheme.secondary, scheme.primary];
     return ExcludeSemantics(
       child: SizedBox.square(
@@ -577,7 +577,7 @@ class _GoalCard extends StatelessWidget {
                         ? Icon(
                             Icons.check_rounded,
                             size: 16,
-                            color: dark ? AppColors.onSage : Colors.white,
+                            color: dark ? AppColors.onLime : Colors.white,
                           )
                         : null,
                   ),

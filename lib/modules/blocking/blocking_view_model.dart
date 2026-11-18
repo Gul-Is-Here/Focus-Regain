@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:get/get.dart';
 
 import '../../app/utils/duration_format.dart';
+import '../../data/models/app_category.dart';
 import '../../data/models/blocking_rules.dart';
 import '../../data/models/installed_app.dart';
 import '../../data/platform/screen_time_api.dart';
@@ -119,6 +120,24 @@ class BlockingViewModel extends GetxController {
     minutes == null ? next.remove(packageName) : next[packageName] = minutes;
     return _save(rules.value.copyWith(dailyLimits: next));
   }
+
+  /// [minutes] null removes the limit.
+  Future<void> setCategoryLimit(AppCategory category, int? minutes) {
+    final next = {...rules.value.categoryLimits};
+    minutes == null ? next.remove(category) : next[category] = minutes;
+    return _save(rules.value.copyWith(categoryLimits: next));
+  }
+
+  /// Categories a limit can cover: those of installed apps, by name. "Other"
+  /// is a mix of unrelated apps, so it gets none.
+  List<AppCategory> get limitableCategories {
+    final present = {for (final a in apps) a.category}
+      ..remove(AppCategory.other);
+    return AppCategory.values.where(present.contains).toList();
+  }
+
+  int appsIn(AppCategory category) =>
+      apps.where((a) => a.category == category).length;
 
   Future<void> setStyle(BlockStyle style) =>
       _save(rules.value.copyWith(style: style));

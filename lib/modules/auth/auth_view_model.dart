@@ -139,12 +139,23 @@ class AuthViewModel extends GetxController {
     });
   }
 
+  /// Everything but server reminders works without an account.
+  Future<void> continueWithoutAccount() async {
+    if (busy.value != null) return;
+    await _settings.setNoAccount(true);
+    _openApp();
+  }
+
   void toggleRememberMe() {
     rememberMe.toggle();
     _settings.setRememberMe(rememberMe.value);
   }
 
   void clearError() => error.value = null;
+
+  void _openApp() => Get.offAllNamed(
+    _settings.onboardingDone ? AppRoutes.permissions : AppRoutes.onboarding,
+  );
 
   /// Runs one sign-in step; [step] returns true once the user is signed in.
   Future<void> _attempt(AuthMethod method, Future<bool> Function() step) async {
@@ -153,12 +164,10 @@ class AuthViewModel extends GetxController {
     error.value = null;
     try {
       if (await step()) {
+        // Signing out later should come back to Log in, not skip it.
+        await _settings.setNoAccount(false);
         unawaited(Get.find<NotificationCenter>().onSignedIn());
-        Get.offAllNamed(
-          _settings.onboardingDone
-              ? AppRoutes.permissions
-              : AppRoutes.onboarding,
-        );
+        _openApp();
       }
     } on AuthFailure catch (e) {
       error.value = e.message;

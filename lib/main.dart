@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,15 +18,25 @@ import 'data/repositories/app_icon_cache.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/push_messaging.dart';
 import 'data/repositories/reminder_store.dart';
+import 'data/repositories/review_prompt.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/usage_history_repository.dart';
 import 'firebase_options.dart';
 import 'modules/notifications/notification_center.dart';
 import 'modules/permissions/permissions_view_model.dart';
+import 'modules/splash/splash_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Crash reports from real phones; debug runs stay out of the console.
+  final crashlytics = FirebaseCrashlytics.instance;
+  await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  FlutterError.onError = crashlytics.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
   // Debug only: --dart-define=FIRESTORE_EMULATOR_HOST=<computer's IP>.
   const emulatorHost = String.fromEnvironment('FIRESTORE_EMULATOR_HOST');
   if (emulatorHost.isNotEmpty) {
@@ -58,6 +69,7 @@ Future<void> main() async {
   }
   if (auth.currentUser != null) unawaited(notifications.onSignedIn());
   Get.put(UsageHistoryRepository(prefs, screenTime), permanent: true);
+  Get.put(ReviewPrompt(settings), permanent: true);
   Get.put(AppIconCache(screenTime), permanent: true);
   _registerFontLicenses();
   runApp(RegainApp(needsPermissions: await _missingPermissions(screenTime)));
@@ -95,30 +107,46 @@ void _registerFontLicenses() {
 }
 
 class RegainApp extends StatelessWidget {
-  const RegainApp({super.key, this.needsPermissions = false});
+  const RegainApp({
+    super.key,
+    this.needsPermissions = false,
+    this.showSplash = true,
+  });
 
   /// Some permission is off: open on the permission steps, not the app.
   final bool needsPermissions;
+
+  /// The short animated intro before the first screen (off in tests).
+  final bool showSplash;
 
   @override
   Widget build(BuildContext context) {
     final settings = Get.find<SettingsRepository>();
     final signedIn = Get.find<AuthRepository>().currentUser != null;
+    // Log in first, unless the user chose to go on without an account.
+    final start = !signedIn && !settings.noAccount
+        ? AppRoutes.login
+        : !settings.onboardingDone
+        ? AppRoutes.onboarding
+        : needsPermissions
+        ? AppRoutes.permissions
+        : AppRoutes.shell;
     return GetMaterialApp(
       title: 'Regain Focus: App Blocker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: settings.themeMode,
-      // An account is required before anything else.
-      initialRoute: !signedIn
-          ? AppRoutes.login
-          : !settings.onboardingDone
-          ? AppRoutes.onboarding
-          : needsPermissions
-          ? AppRoutes.permissions
-          : AppRoutes.shell,
-      getPages: AppPages.pages,
+      // Its own route: as `home` it would also answer to "/" (the tabs), so
+      // opening the tabs would show the splash again, forever.
+      initialRoute: showSplash ? AppRoutes.splash : start,
+      getPages: [
+        ...AppPages.pages,
+        GetPage(
+          name: AppRoutes.splash,
+          page: () => SplashView(next: start),
+        ),
+      ],
     );
   }
 }

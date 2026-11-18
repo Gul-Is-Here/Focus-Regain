@@ -38,6 +38,9 @@ class FakeScreenTime implements ScreenTimeApi {
   final savedRules = <BlockingRules>[];
 
   FocusSession? activeFocus;
+
+  /// The next Pomodoro round while on a break.
+  FocusSession? focusBreak;
   List<FocusSession> focusHistory = [];
 
   ({bool enabled, int targetMinutes})? recap;
@@ -130,6 +133,8 @@ class FakeScreenTime implements ScreenTimeApi {
     required int minutes,
     required Set<String> packages,
     required bool strict,
+    int rounds = 1,
+    int breakMinutes = 0,
   }) async {
     final now = DateTime.now();
     return activeFocus ??= FocusSession(
@@ -137,13 +142,22 @@ class FakeScreenTime implements ScreenTimeApi {
       endsAt: now.add(Duration(minutes: minutes)),
       packages: packages,
       strict: strict,
+      rounds: rounds,
+      breakMinutes: breakMinutes,
     );
   }
 
   @override
+  Future<FocusSession?> getFocusBreak() async => focusBreak;
+
+  @override
   Future<bool> stopFocus() async {
     final s = activeFocus;
-    if (s == null) return true;
+    if (s == null) {
+      if (focusBreak?.strict ?? false) return false;
+      focusBreak = null;
+      return true;
+    }
     if (s.strict) return false;
     focusHistory.add(
       FocusSession(
@@ -160,6 +174,26 @@ class FakeScreenTime implements ScreenTimeApi {
 
   @override
   Future<List<FocusSession>> getFocusHistory() async => focusHistory;
+
+  /// False: like Android 12 and older, which have no "add tile" prompt.
+  bool tilePrompt = true;
+  int tileRequests = 0;
+
+  @override
+  Future<bool> requestFocusTile() async {
+    tileRequests++;
+    return tilePrompt;
+  }
+
+  /// False: a launcher that can't place widgets for apps.
+  bool widgetPrompt = true;
+  int widgetRequests = 0;
+
+  @override
+  Future<bool> requestWidget() async {
+    widgetRequests++;
+    return widgetPrompt;
+  }
 
   @override
   Future<void> configureWeeklyRecap({

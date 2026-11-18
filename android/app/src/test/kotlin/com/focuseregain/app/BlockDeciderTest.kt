@@ -62,6 +62,21 @@ class BlockDeciderTest {
         assertNull(BlockDecider.reason("maps", rules, focus, mon, 600) { 0 })
     }
 
+    @Test
+    fun `a category limit blocks every app of that category once their total reaches it`() {
+        val rules = BlockingRules(categoryLimits = mapOf(4 to 60))
+        val categories = mapOf("chat" to 4, "feed" to 4, "maps" to 6)
+        fun reason(pkg: String, socialMinutes: Int) = BlockDecider.reason(
+            pkg, rules, null, mon, 600,
+            categoryOf = { categories[it] ?: -1 },
+            categoryMinutes = { if (it == 4) socialMinutes else 0 },
+        ) { 0 }
+        assertNull(reason("chat", 59))
+        assertEquals(BlockReason.CategoryLimitReached(4, 60), reason("chat", 60))
+        assertEquals(BlockReason.CategoryLimitReached(4, 60), reason("feed", 60))
+        assertNull(reason("maps", 600))
+    }
+
     private fun at(day: Int, hour: Int, minute: Int = 0): Long = Calendar.getInstance().apply {
         set(2026, Calendar.NOVEMBER, day, hour, minute, 0)
         set(Calendar.MILLISECOND, 0)

@@ -106,6 +106,11 @@ class LoginView extends GetView<AuthViewModel> {
             Get.toNamed(AppRoutes.signUp);
           },
         ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: controller.continueWithoutAccount,
+          child: const Text('Continue without account'),
+        ),
       ],
     );
   }

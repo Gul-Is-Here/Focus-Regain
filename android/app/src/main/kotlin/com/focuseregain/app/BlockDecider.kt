@@ -7,6 +7,7 @@ sealed class BlockReason {
     data object Always : BlockReason()
     data class Scheduled(val name: String, val endMinute: Int) : BlockReason()
     data class LimitReached(val limitMinutes: Int) : BlockReason()
+    data class CategoryLimitReached(val category: Int, val limitMinutes: Int) : BlockReason()
 }
 
 object BlockDecider {
@@ -19,21 +20,32 @@ object BlockDecider {
         return latest.packageName to latest.timestamp
     }
 
-    /** Why [pkg] should be covered right now, or null. [usedMinutes] is only called for apps with a limit. */
+    /**
+     * Why [pkg] should be covered right now, or null. [usedMinutes] is only called for apps with a
+     * limit; [categoryOf] and [categoryMinutes] (today's total for a category) only when a category
+     * has a limit.
+     */
     fun reason(
         pkg: String,
         rules: BlockingRules,
         focus: FocusSession?,
         isoDay: Int,
         minute: Int,
+        categoryOf: (String) -> Int = { -1 },
+        categoryMinutes: (Int) -> Int = { 0 },
         usedMinutes: () -> Int,
     ): BlockReason? {
         if (focus != null && pkg in focus.packages) return BlockReason.Focus(focus.endsAt)
         if (pkg in rules.alwaysBlocked) return BlockReason.Always
         rules.schedules.firstOrNull { pkg in it.packages && isActive(it, isoDay, minute) }
             ?.let { return BlockReason.Scheduled(it.name, it.endMinute) }
-        val limit = rules.dailyLimits[pkg] ?: return null
-        return if (usedMinutes() >= limit) BlockReason.LimitReached(limit) else null
+        rules.dailyLimits[pkg]?.let { limit ->
+            if (usedMinutes() >= limit) return BlockReason.LimitReached(limit)
+        }
+        if (rules.categoryLimits.isEmpty()) return null
+        val category = categoryOf(pkg)
+        val limit = rules.categoryLimits[category] ?: return null
+        return if (categoryMinutes(category) >= limit) BlockReason.CategoryLimitReached(category, limit) else null
     }
 
     /** ISO weekday (Monday = 1) and minute of the day of [cal]. */
@@ -53,7 +65,7 @@ object BlockDecider {
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= now) add(Calendar.DAY_OF_YEAR, 1) // overnight: ends tomorrow
         }.timeInMillis
-        is BlockReason.LimitReached -> Calendar.getInstance().apply {
+        is BlockReason.LimitReached, is BlockReason.CategoryLimitReached -> Calendar.getInstance().apply {
             timeInMillis = startOfDay(now)
             add(Calendar.DAY_OF_YEAR, 1)
         }.timeInMillis

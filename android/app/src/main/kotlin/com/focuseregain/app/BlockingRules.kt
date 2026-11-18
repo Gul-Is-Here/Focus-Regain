@@ -1,6 +1,8 @@
 package com.focuseregain.app
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONException
@@ -19,12 +21,15 @@ data class BlockSchedule(
 data class BlockingRules(
     val alwaysBlocked: Set<String> = emptySet(),
     val dailyLimits: Map<String, Int> = emptyMap(),
+    /** Daily minutes shared by every app of a category (ApplicationInfo.CATEGORY_*). */
+    val categoryLimits: Map<Int, Int> = emptyMap(),
     val schedules: List<BlockSchedule> = emptyList(),
     /** Mindful pause instead of a hard block. */
     val pauseStyle: Boolean = false,
 ) {
     val isEmpty: Boolean
-        get() = alwaysBlocked.isEmpty() && dailyLimits.isEmpty() && schedules.all { it.packages.isEmpty() }
+        get() = alwaysBlocked.isEmpty() && dailyLimits.isEmpty() && categoryLimits.isEmpty() &&
+            schedules.all { it.packages.isEmpty() }
 
     companion object {
         /** Parses the JSON written by Dart's BlockingRules.toJson; anything unreadable means "no rules". */
@@ -33,10 +38,13 @@ data class BlockingRules(
             return try {
                 val o = JSONObject(json)
                 val limits = o.optJSONObject("dailyLimits")
+                val categoryLimits = o.optJSONObject("categoryLimits")
                 val schedules = o.optJSONArray("schedules")
                 BlockingRules(
                     alwaysBlocked = o.optJSONArray("alwaysBlocked").strings(),
                     dailyLimits = limits?.keys()?.asSequence()?.associateWith { limits.getInt(it) } ?: emptyMap(),
+                    categoryLimits = categoryLimits?.keys()?.asSequence()
+                        ?.associate { it.toInt() to categoryLimits.getInt(it) } ?: emptyMap(),
                     schedules = (0 until (schedules?.length() ?: 0)).map { i ->
                         val s = schedules!!.getJSONObject(i)
                         BlockSchedule(
@@ -103,6 +111,35 @@ object BlockingStore {
     fun interceptionsToday(context: Context, now: Long = System.currentTimeMillis()): Int {
         val prefs = prefs(context)
         return if (prefs.getLong(KEY_INTERCEPT_DAY, 0L) == startOfDay(now)) prefs.getInt(KEY_INTERCEPT_COUNT, 0) else 0
+    }
+}
+
+/** The category each app declares (Android 8+), -1 for none. */
+object AppCategories {
+    // shortcut: cached for the process's life, so an app that changes category counts under the
+    // old one until the service restarts; clear on PACKAGE_REPLACED if that ever matters.
+    private val cache = HashMap<String, Int>()
+
+    fun of(context: Context, pkg: String): Int = cache.getOrPut(pkg) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return -1
+        try {
+            context.packageManager.getApplicationInfo(pkg, 0).category
+        } catch (e: PackageManager.NameNotFoundException) {
+            -1
+        }
+    }
+
+    /** Words for the block screen and warnings, e.g. "social apps". */
+    fun label(category: Int): String = when (category) {
+        0 -> "games"
+        1 -> "music and audio apps"
+        2 -> "video apps"
+        3 -> "photo apps"
+        4 -> "social apps"
+        5 -> "news and reading apps"
+        6 -> "maps and travel apps"
+        7 -> "productivity apps"
+        else -> "these apps"
     }
 }
 

@@ -78,6 +78,7 @@ class _FocusHome extends GetView<FocusViewModel> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: const [
+          _BreakCard(),
           _Header(),
           SizedBox(height: 16),
           _NudgeCard(),
@@ -625,6 +626,7 @@ class _RunningSession extends GetView<FocusViewModel> {
                     ),
                     const SizedBox(height: 2),
                     Text(
+                      '${session.rounds > 1 ? 'Round ${session.round} of ${session.rounds} · ' : ''}'
                       '${formatMinutes(session.planned.inMinutes)} session · '
                       'started ${TimeOfDay.fromDateTime(session.startedAt).format(context)}',
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -1019,7 +1021,7 @@ class _HistoryTile extends StatelessWidget {
 // Dark colours of the new-session sheet (sage palette); light uses the scheme.
 const _sheetDark = AppColors.surfaceContainerLow;
 const _fieldDark = AppColors.surfaceContainerLowest;
-const _violetDark = AppColors.sage;
+const _violetDark = AppColors.lime;
 
 bool _isDark(ColorScheme scheme) => scheme.brightness == Brightness.dark;
 
@@ -1061,7 +1063,9 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
       builder: (context, scrollController) => Obx(() {
         final minutes = controller.minutes.value;
         final apps = controller.visibleApps;
-        final selected = controller.selected.toSet();
+        final allowOnly = controller.allowOnly.value;
+        final selected = controller.picked.toSet();
+        final canStart = controller.packagesToBlock.isNotEmpty;
         return Column(
           children: [
             Padding(
@@ -1181,49 +1185,25 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        GlassCard(
-                          padding: EdgeInsets.zero,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: SwitchListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 4,
-                              ),
-                              secondary: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: _violet(scheme)
-                                      .withValues(alpha: 0.12),
-                                  border: Border.all(
-                                    color: _violet(scheme)
-                                        .withValues(alpha: 0.25),
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.lock_outline,
-                                  color: _violet(scheme),
-                                ),
-                              ),
-                              title: Text(
-                                'Strict mode',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              subtitle: const Text(
-                                "Once started, the session can't be stopped.",
-                              ),
-                              value: controller.strict.value,
-                              onChanged: (v) => controller.strict.value = v,
-                              activeThumbColor: Colors.white,
-                              activeTrackColor: dark
-                                  ? AppColors.green
-                                  : scheme.primary,
-                            ),
-                          ),
+                        _ToggleCard(
+                          icon: Icons.lock_outline,
+                          title: 'Strict mode',
+                          subtitle:
+                              "Once started, the session can't be stopped.",
+                          value: controller.strict.value,
+                          onChanged: (v) => controller.strict.value = v,
+                        ),
+                        const SizedBox(height: 12),
+                        _ToggleCard(
+                          icon: Icons.timelapse_rounded,
+                          title: 'Pomodoro',
+                          subtitle:
+                              '${FocusViewModel.pomodoroRounds} rounds of '
+                              '${formatMinutes(controller.minutes.value)}, with '
+                              '${FocusViewModel.pomodoroBreakMinutes}-minute '
+                              'breaks between them.',
+                          value: controller.pomodoro.value,
+                          onChanged: (v) => controller.pomodoro.value = v,
                         ),
                         if (!controller.notificationAccess.value) ...[
                           const SizedBox(height: 12),
@@ -1260,12 +1240,44 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
                           ),
                         ],
                         const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: false,
+                                label: Text('Block chosen'),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                label: Text('Allow only chosen'),
+                              ),
+                            ],
+                            selected: {allowOnly},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (v) =>
+                                controller.allowOnly.value = v.single,
+                          ),
+                        ),
+                        if (allowOnly) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Every other app is blocked. Your phone app and '
+                            'Settings always stay open.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             Expanded(
                               child: Text.rich(
                                 TextSpan(
-                                  text: 'Apps to block ',
+                                  text: allowOnly
+                                      ? 'Apps to allow '
+                                      : 'Apps to block ',
                                   children: [
                                     TextSpan(
                                       text: '(${selected.length})',
@@ -1338,14 +1350,18 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
                           secondary: AppIcon(app.packageName),
                           title: Text(app.label),
                           subtitle: picked
-                              ? const Text('Blocked during focus')
+                              ? Text(
+                                  allowOnly
+                                      ? 'Allowed during focus'
+                                      : 'Blocked during focus',
+                                )
                               : null,
                           value: picked,
                           onChanged: (_) =>
                               controller.toggleApp(app.packageName),
                           activeColor: _violet(scheme),
                           checkColor: dark
-                              ? AppColors.onSage
+                              ? AppColors.onLime
                               : scheme.onPrimary,
                           checkboxShape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(6),
@@ -1359,7 +1375,7 @@ class _NewSessionSheet extends GetView<FocusViewModel> {
               ),
             ),
             _StartSessionButton(
-              onPressed: selected.isEmpty
+              onPressed: !canStart
                   ? null
                   : () async {
                       await controller.start();
@@ -1400,12 +1416,8 @@ class _DurationChip extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = _isDark(scheme);
-    final emerald = dark
-        ? const [AppColors.sage, AppColors.sageDeep]
-        : const [Color(0xFF059669), Color(0xFF047857)];
-    final foreground = selected
-        ? (dark ? AppColors.onSage : Colors.white)
-        : scheme.onSurfaceVariant;
+    const emerald = AppColors.accentGradient;
+    final foreground = selected ? AppColors.onLime : scheme.onSurfaceVariant;
     return Semantics(
       selected: selected,
       child: DecoratedBox(
@@ -1494,17 +1506,14 @@ class _StartSessionButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: _radius,
             gradient: enabled
-                ? LinearGradient(
-                    colors: dark
-                        ? AppColors.accentGradient
-                        : const [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-                  )
+                ? LinearGradient(colors: AppColors.accentGradient)
                 : null,
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: (dark ? AppColors.green : const Color(0xFFA78BFA))
-                          .withValues(alpha: dark ? 0.45 : 0.3),
+                      color: AppColors.limeDim.withValues(
+                        alpha: dark ? 0.45 : 0.3,
+                      ),
                       blurRadius: 25,
                       spreadRadius: -4,
                       offset: const Offset(0, 8),
@@ -1517,7 +1526,7 @@ class _StartSessionButton extends StatelessWidget {
               minimumSize: const Size.fromHeight(56),
               shape: const RoundedRectangleBorder(borderRadius: _radius),
               backgroundColor: Colors.transparent,
-              foregroundColor: dark ? AppColors.onSage : Colors.white,
+              foregroundColor: AppColors.onLime,
               disabledBackgroundColor: scheme.surfaceContainerHigh,
               disabledForegroundColor: scheme.onSurfaceVariant,
               textStyle: theme.textTheme.titleMedium?.copyWith(
@@ -1531,5 +1540,118 @@ class _StartSessionButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A switch row on a glass card, as in the new-session sheet.
+class _ToggleCard extends StatelessWidget {
+  const _ToggleCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final violet = _violet(scheme);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          secondary: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: violet.withValues(alpha: 0.12),
+              border: Border.all(color: violet.withValues(alpha: 0.25)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: violet),
+          ),
+          title: Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(subtitle),
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: Colors.white,
+          activeTrackColor: _isDark(scheme)
+              ? AppColors.limeDim
+              : scheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// On a Pomodoro break: when the next round starts, and a way to end early.
+class _BreakCard extends GetView<FocusViewModel> {
+  const _BreakCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Obx(() {
+      final next = controller.nextRound.value;
+      if (next == null) return const SizedBox.shrink();
+      final left = next.startedAt.difference(controller.clock.value);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: GlassCard(
+          child: Row(
+            children: [
+              Icon(
+                Icons.free_breakfast_outlined,
+                color: _violet(theme.colorScheme),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Break · round ${next.round} of ${next.rounds} next',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Starts at ${TimeOfDay.fromDateTime(next.startedAt).format(context)}'
+                      ' (in ${formatClock(left.isNegative ? Duration.zero : left)})',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!next.strict)
+                TextButton(
+                  onPressed: controller.stop,
+                  child: const Text('End'),
+                ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }

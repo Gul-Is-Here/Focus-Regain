@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../app/routes/app_routes.dart';
 import '../../data/platform/screen_time_api.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/review_prompt.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../dashboard/dashboard_view_model.dart';
 import '../focus/focus_view_model.dart';
@@ -38,6 +39,28 @@ class SettingsViewModel extends GetxController {
   bool get isSupported => _screenTime.isSupported;
 
   AuthUser? get account => _auth.currentUser;
+
+  Future<void> rateApp() => Get.find<ReviewPrompt>().rate();
+
+  Future<void> addFocusTile() async {
+    if (await _screenTime.requestFocusTile()) return;
+    Get.snackbar(
+      'Add it in Quick Settings',
+      'Swipe down twice, tap the pencil, then drag "Focus" into your tiles.',
+    );
+  }
+
+  Future<void> addWidget() async {
+    if (await _screenTime.requestWidget()) return;
+    Get.snackbar(
+      'Add it from your home screen',
+      'Touch and hold an empty spot, tap Widgets, then find Regain Focus.',
+    );
+  }
+
+  /// Without an account: Log in or Sign up adds reminders. Replaces the tabs
+  /// like signing out does ("Continue without account" comes back).
+  void openLogIn() => Get.offAllNamed(AppRoutes.login);
 
   /// Back to Log in; on-device data and settings stay.
   Future<void> signOut() async {

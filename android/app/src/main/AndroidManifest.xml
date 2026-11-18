@@ -59,6 +59,29 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Checks which app is on screen so apps the user chose to block can be covered with a pause screen." />
         </service>
+        <!-- Quick Settings tile: starts a focus session like the last one. -->
+        <service
+            android:name=".FocusTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_focus"
+            android:label="Focus"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- Home-screen widget: today's screen time and a focus button. -->
+        <receiver
+            android:name=".FocusWidget"
+            android:exported="false"
+            android:label="Screen time &amp; focus">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/focus_widget_info" />
+        </receiver>
         <!-- Holds back notifications from blocked apps once the user allows Notification access. -->
         <service
             android:name=".NotificationBlocker"

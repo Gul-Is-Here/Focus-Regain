@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:regain_app/data/models/app_category.dart';
 import 'package:regain_app/data/models/blocking_rules.dart';
 
 void main() {
@@ -8,6 +9,7 @@ void main() {
     const rules = BlockingRules(
       alwaysBlocked: {'com.video'},
       dailyLimits: {'com.chat': 30},
+      categoryLimits: {AppCategory.social: 60},
       schedules: [
         BlockSchedule(
           id: '1',
@@ -27,6 +29,9 @@ void main() {
 
     expect(back.alwaysBlocked, {'com.video'});
     expect(back.dailyLimits, {'com.chat': 30});
+    // Android reads category limits by its own category number.
+    expect(rules.toJson()['categoryLimits'], {'4': 60});
+    expect(back.categoryLimits, {AppCategory.social: 60});
     expect(back.style, BlockStyle.pause);
     final s = back.schedules.single;
     // Sets aren't compared by value inside records, so check them on their own.

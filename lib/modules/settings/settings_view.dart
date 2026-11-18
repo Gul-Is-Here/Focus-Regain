@@ -151,10 +151,34 @@ class SettingsView extends GetView<SettingsViewModel> {
                     ],
                     _RemindersSection(
                       reminders: controller.reminders,
+                      onLogIn: controller.account == null
+                          ? controller.openLogIn
+                          : null,
                       onOpenSettings: controller.isSupported
                           ? controller.openNotificationSettings
                           : null,
                     ),
+                    if (controller.isSupported) ...[
+                      const _SectionTitle('SHORTCUTS'),
+                      _Panel(
+                        children: [
+                          _Row(
+                            icon: Icons.bolt_outlined,
+                            color: AppColors.pick(AppColors.emerald, b),
+                            title: 'Quick Settings tile',
+                            subtitle: 'Start focus in one tap, like your last session',
+                            onTap: controller.addFocusTile,
+                          ),
+                          _Row(
+                            icon: Icons.widgets_outlined,
+                            color: AppColors.pick(AppColors.blue, b),
+                            title: 'Home-screen widget',
+                            subtitle: "Today's screen time and a focus button",
+                            onTap: controller.addWidget,
+                          ),
+                        ],
+                      ),
+                    ],
                     const _SectionTitle('APPEARANCE'),
                     _ThemeSwitch(
                       value: controller.themeMode.value,
@@ -163,27 +187,44 @@ class SettingsView extends GetView<SettingsViewModel> {
                     const _SectionTitle('ACCOUNT'),
                     _Panel(
                       children: [
-                        _Row(
-                          icon: Icons.logout_rounded,
-                          color: AppColors.pick(AppColors.coral, b),
-                          title: 'Sign out',
-                          subtitle:
-                              controller.account?.email ??
-                              controller.account?.name,
-                          onTap: () => _confirmSignOut(context),
-                        ),
-                        _Row(
-                          icon: Icons.delete_outline_rounded,
-                          color: AppColors.pick(AppColors.coral, b),
-                          title: 'Delete account',
-                          subtitle: 'Removes your account and its data',
-                          onTap: () => _confirmDelete(context),
-                        ),
+                        if (controller.account == null)
+                          _Row(
+                            icon: Icons.person_add_alt_rounded,
+                            color: AppColors.pick(AppColors.violet, b),
+                            title: 'Log in or sign up',
+                            subtitle: 'Optional: adds reminders',
+                            onTap: controller.openLogIn,
+                          )
+                        else ...[
+                          _Row(
+                            icon: Icons.logout_rounded,
+                            color: AppColors.pick(AppColors.coral, b),
+                            title: 'Sign out',
+                            subtitle:
+                                controller.account?.email ??
+                                controller.account?.name,
+                            onTap: () => _confirmSignOut(context),
+                          ),
+                          _Row(
+                            icon: Icons.delete_outline_rounded,
+                            color: AppColors.pick(AppColors.coral, b),
+                            title: 'Delete account',
+                            subtitle: 'Removes your account and its data',
+                            onTap: () => _confirmDelete(context),
+                          ),
+                        ],
                       ],
                     ),
                     const _SectionTitle('ABOUT'),
                     _Panel(
                       children: [
+                        _Row(
+                          icon: Icons.star_outline_rounded,
+                          color: AppColors.pick(AppColors.amber, b),
+                          title: 'Rate Regain Focus',
+                          subtitle: 'A quick rating helps others find the app',
+                          onTap: controller.rateApp,
+                        ),
                         _Row(
                           icon: Icons.shield_outlined,
                           color: AppColors.pick(AppColors.emerald, b),
@@ -287,9 +328,15 @@ class SettingsView extends GetView<SettingsViewModel> {
                 ),
                 (
                   Icons.person_outline,
-                  'Your account (name and email) is kept by Firebase '
-                      'Authentication so you can sign in. Your usage data '
-                      'is not linked to it.',
+                  'An account is optional. If you make one, its name and '
+                      'email are kept by Firebase Authentication so you can '
+                      'sign in. Your usage data is not linked to it.',
+                ),
+                (
+                  Icons.bug_report_outlined,
+                  'If the app crashes, a crash report (the error, app '
+                      'version and phone model) goes to Firebase Crashlytics '
+                      'so we can fix it. It holds no usage or account data.',
                 ),
                 (
                   Icons.notifications_none,
@@ -640,9 +687,16 @@ class _ThemeSwitch extends StatelessWidget {
 /// Push reminders sent by the server. Nothing here blocks the app: without
 /// permission the section just explains and offers to turn them on.
 class _RemindersSection extends StatelessWidget {
-  const _RemindersSection({required this.reminders, this.onOpenSettings});
+  const _RemindersSection({
+    required this.reminders,
+    this.onOpenSettings,
+    this.onLogIn,
+  });
 
   final NotificationCenter reminders;
+
+  /// Set when there's no account: reminders are sent by the server, per account.
+  final VoidCallback? onLogIn;
 
   /// Android: the app's notification settings (null where unsupported).
   final VoidCallback? onOpenSettings;
@@ -663,6 +717,20 @@ class _RemindersSection extends StatelessWidget {
         const _SectionTitle('REMINDERS'),
         _Panel(
           children: switch (permission) {
+            _ when onLogIn != null => [
+              _note(
+                theme,
+                Icons.notifications_active_outlined,
+                AppColors.pick(AppColors.violet, b),
+                'Reminders need an account',
+                'A nudge to focus at a time you pick, and a short summary '
+                    'of your real focus time. Everything else works without one.',
+                action: FilledButton.tonal(
+                  onPressed: onLogIn,
+                  child: const Text('Log in'),
+                ),
+              ),
+            ],
             PushPermission.unavailable => [
               _note(
                 theme,
@@ -721,7 +789,9 @@ class _RemindersSection extends StatelessWidget {
             PushPermission.granted => _controls(context, prefs!),
           },
         ),
-        if (permission == PushPermission.granted && prefs != null)
+        if (onLogIn == null &&
+            permission == PushPermission.granted &&
+            prefs != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
             child: Text(

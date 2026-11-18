@@ -403,7 +403,7 @@ class _Form extends GetView<ScheduleEditorViewModel> {
                       onChanged: (_) => controller.toggleApp(app.packageName),
                       activeColor: _mint(scheme),
                       checkColor: _isDark(scheme)
-                          ? AppColors.onSage
+                          ? AppColors.onLime
                           : Colors.white,
                       checkboxShape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
@@ -620,11 +620,8 @@ class _DayPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final dark = _isDark(scheme);
     final mint = _mint(scheme);
-    final foreground = selected
-        ? (dark ? AppColors.onSage : Colors.white)
-        : scheme.onSurfaceVariant;
+    final foreground = selected ? AppColors.onLime : scheme.onSurfaceVariant;
     return Semantics(
       label: _full[day - 1],
       button: true,
@@ -638,9 +635,7 @@ class _DayPill extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: dark
-                      ? const [AppColors.sage, AppColors.sageDeep]
-                      : [const Color(0xFF059669), mint],
+                  colors: AppColors.accentGradient,
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -835,7 +830,6 @@ class _SaveBar extends GetView<ScheduleEditorViewModel> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final dark = _isDark(scheme);
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 12),
       child: Obx(() {
@@ -844,11 +838,7 @@ class _SaveBar extends GetView<ScheduleEditorViewModel> {
           decoration: BoxDecoration(
             borderRadius: _radius,
             gradient: enabled
-                ? LinearGradient(
-                    colors: dark
-                        ? AppColors.accentGradient
-                        : const [Color(0xFF059669), Color(0xFF047857)],
-                  )
+                ? LinearGradient(colors: AppColors.accentGradient)
                 : null,
             boxShadow: enabled
                 ? [
@@ -866,7 +856,7 @@ class _SaveBar extends GetView<ScheduleEditorViewModel> {
               minimumSize: const Size.fromHeight(56),
               shape: const RoundedRectangleBorder(borderRadius: _radius),
               backgroundColor: Colors.transparent,
-              foregroundColor: dark ? AppColors.onSage : Colors.white,
+              foregroundColor: AppColors.onLime,
               disabledBackgroundColor: scheme.surfaceContainerHigh,
               disabledForegroundColor: scheme.onSurfaceVariant,
               textStyle: theme.textTheme.titleMedium?.copyWith(

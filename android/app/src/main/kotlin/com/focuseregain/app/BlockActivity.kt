@@ -33,11 +33,11 @@ class BlockActivity : Activity() {
         private const val PAUSE_SECONDS = 5L
         private const val ALLOW_MINUTES = 5L
 
-        private const val BACKGROUND = 0xFF273338.toInt()
-        private const val TEXT = 0xFFEEF2EC.toInt()
-        private const val MUTED = 0xFFB3C0B8.toInt()
-        private const val PRIMARY = 0xFF9CB080.toInt()
-        private const val ON_PRIMARY = 0xFF14200F.toInt()
+        private const val BACKGROUND = 0xFF0A0A0A.toInt()
+        private const val TEXT = 0xFFFAFAFA.toInt()
+        private const val MUTED = 0xFF8A8A8A.toInt()
+        private const val PRIMARY = 0xFFD4FF3F.toInt()
+        private const val ON_PRIMARY = 0xFF000000.toInt()
 
         fun intent(context: Context, packageName: String, message: String, pause: Boolean): Intent =
             Intent(context, BlockActivity::class.java)
@@ -75,7 +75,7 @@ class BlockActivity : Activity() {
             val circle = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(0x559CB080)
+                    setColor(0x55D4FF3F)
                     setStroke((2 * dp).toInt(), PRIMARY)
                 }
                 contentDescription = "Breathing circle"
