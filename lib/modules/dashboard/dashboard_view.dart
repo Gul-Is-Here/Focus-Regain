@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/widgets/ad_banner.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/utils/duration_format.dart';
@@ -15,6 +16,7 @@ import '../../app/widgets/shimmer.dart';
 import '../../data/models/app_category.dart';
 import '../../data/models/app_usage.dart';
 import '../../data/models/daily_usage.dart';
+import '../blocking/blocking_view_model.dart';
 import '../focus/focus_view_model.dart';
 import '../shell/shell_view_model.dart';
 import 'dashboard_view_model.dart';
@@ -309,7 +311,13 @@ class _UsageOverview extends GetView<DashboardViewModel> {
           _MetricTiles(),
           _gap,
         ],
-        right: [_CategoriesCard(), _gap, _WeekChartCard()],
+        // Mid-page, away from buttons and the tab bar (AdMob placement policy).
+        right: [
+          _CategoriesCard(),
+          _gap,
+          AdBanner(Ads.dashboardBanner),
+          _WeekChartCard(),
+        ],
       ),
     );
   }
@@ -1211,7 +1219,17 @@ class _AppsSheet extends GetView<DashboardViewModel> {
             ),
             const SizedBox(height: 8),
             for (final app in apps)
-              _AppRow(app: app, share: controller.shareOf(app)),
+              _AppRow(
+                app: app,
+                share: controller.shareOf(app),
+                locked:
+                    Get.find<BlockingViewModel>().summaryFor(app.packageName) !=
+                        null ||
+                    (Get.find<FocusViewModel>().active.value?.packages.contains(
+                          app.packageName,
+                        ) ??
+                        false),
+              ),
           ],
         );
       }),
@@ -1220,10 +1238,13 @@ class _AppsSheet extends GetView<DashboardViewModel> {
 }
 
 class _AppRow extends StatelessWidget {
-  const _AppRow({required this.app, required this.share});
+  const _AppRow({required this.app, required this.share, required this.locked});
 
   final AppUsage app;
   final double share;
+
+  /// Blocked by a rule or by the running focus session.
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -1232,13 +1253,14 @@ class _AppRow extends StatelessWidget {
     final time = formatMinutes(app.foreground.inMinutes);
     final percent = (share * 100).round();
     return Semantics(
-      label: '${app.label}, $time, $percent% of today',
+      label:
+          '${app.label}${locked ? ', blocked' : ''}, $time, $percent% of today',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
-            AppIcon(app.packageName),
+            AppIcon(app.packageName, locked: locked),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

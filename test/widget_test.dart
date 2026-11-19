@@ -674,6 +674,8 @@ void main() {
     expect(screenTime.activeFocus!.packages, {'com.Video'});
     expect(find.textContaining(RegExp(r'^2[45]:\d\d$')), findsOneWidget);
     expect(find.text('Stop session'), findsOneWidget);
+    // The blocked app wears the lock badge on the session card.
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
 
     await tester.tap(find.text('Stop session'));
     await tester.pumpAndSettle();

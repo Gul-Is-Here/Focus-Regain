@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/routes/app_pages.dart';
 import 'app/routes/app_routes.dart';
 import 'app/theme/app_theme.dart';
+import 'app/utils/app_update.dart';
+import 'app/widgets/ad_banner.dart';
 import 'data/platform/screen_time_api.dart';
 import 'data/platform/screen_time_channel.dart';
 import 'data/repositories/app_icon_cache.dart';
@@ -73,6 +75,12 @@ Future<void> main() async {
   Get.put(AppIconCache(screenTime), permanent: true);
   _registerFontLicenses();
   runApp(RegainApp(needsPermissions: await _missingPermissions(screenTime)));
+  // The update prompt waits for the ad consent form, so the two never overlap.
+  unawaited(
+    Ads.start()
+        .catchError((Object e) => debugPrint('Ads: $e'))
+        .whenComplete(AppUpdate.check),
+  );
   // Force-stopping the app clears its alarms, so re-schedule the recap on every launch.
   if (screenTime.isSupported && settings.onboardingDone) {
     screenTime

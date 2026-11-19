@@ -14,6 +14,7 @@ import '../../app/widgets/message_view.dart';
 import '../../data/models/app_category.dart';
 import '../../data/models/blocking_rules.dart';
 import '../../data/models/installed_app.dart';
+import '../focus/focus_view_model.dart';
 import 'blocking_view_model.dart';
 
 /// Neon mint from the blocking mockup (dark); deep emerald on white.
@@ -300,6 +301,9 @@ class _RulesOverview extends GetView<BlockingViewModel> {
         for (final a in apps)
           a.packageName: controller.summaryFor(a.packageName),
       };
+      // Apps the running focus session blocks get the lock too.
+      final focusing =
+          Get.find<FocusViewModel>().active.value?.packages ?? const {};
 
       return CustomScrollView(
         slivers: [
@@ -556,6 +560,8 @@ class _RulesOverview extends GetView<BlockingViewModel> {
                     return _AppRow(
                       app: app,
                       summary: summary,
+                      locked:
+                          summary != null || focusing.contains(app.packageName),
                       onOpen: () => showModalBottomSheet<void>(
                         context: context,
                         showDragHandle: true,
@@ -1087,12 +1093,16 @@ class _AppRow extends StatelessWidget {
   const _AppRow({
     required this.app,
     required this.summary,
+    required this.locked,
     required this.onOpen,
     required this.onQuickBlock,
   });
 
   final InstalledApp app;
   final String? summary;
+
+  /// Blocked by a rule or by the running focus session.
+  final bool locked;
   final VoidCallback onOpen;
 
   /// Null shows "Configure" instead.
@@ -1111,7 +1121,7 @@ class _AppRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
         child: Row(
           children: [
-            AppIcon(app.packageName),
+            AppIcon(app.packageName, locked: locked),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

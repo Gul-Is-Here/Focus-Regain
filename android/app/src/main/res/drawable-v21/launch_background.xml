@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shown until Flutter draws (Android 11 and older): the Sprout Ring mark in a dark circle on
+<!-- Shown until Flutter draws (Android 11 and older): the focus-frame mark in a dark circle on
      the near-black background, sized like Android 12+'s splash; SplashView picks up from here. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />

@@ -59,11 +59,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Checks which app is on screen so apps the user chose to block can be covered with a pause screen." />
         </service>
+        <!-- AdMob app ID (Regain Focus: App Blocker). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-2744970719381152~7312037780" />
         <!-- Quick Settings tile: starts a focus session like the last one. -->
         <service
             android:name=".FocusTileService"
             android:exported="true"
-            android:icon="@drawable/ic_stat_focus"
+            android:icon="@mipmap/ic_launcher"
             android:label="Focus"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

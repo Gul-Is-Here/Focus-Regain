@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification icon: Sprout Ring silhouette. Android only uses the alpha, so it is plain white. -->
+<!-- Notification and Quick Settings icon: the focus-frame mark (corner brackets around an eye).
+     Android only uses the alpha, so it is plain white. Units: the mark's 296 px box in
+     assets/icon/focus_logo.png, with 12 px of padding. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="320"
+    android:viewportHeight="320">
     <group
-        android:scaleX="0.3"
-        android:scaleY="0.3"
-        android:translateX="-3"
-        android:translateY="-3.3">
+        android:translateX="12"
+        android:translateY="12">
         <path
-            android:pathData="M63,34.5 A26,26 0 1,1 37,34.5"
+            android:pathData="M20,92 V40 A20,20 0 0,1 40,20 H92 M204,20 H256 A20,20 0 0,1 276,40 V92 M276,204 V256 A20,20 0 0,1 256,276 H204 M92,276 H40 A20,20 0 0,1 20,256 V204"
             android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="8"
-            android:strokeLineCap="round" />
+            android:strokeWidth="40"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Eye with the pupil cut out. -->
         <path
-            android:pathData="M50,58 V34"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="4.5"
-            android:strokeLineCap="round" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M50,38 C41,38 34,32 33,22 C42,22 49,28 50,38 Z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M50,33 C51,22 58,15 69,15 C68,26 61,33 50,33 Z" />
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M148,84 A64,64 0 1,1 148,212 A64,64 0 1,1 148,84 Z M148,124 A24,24 0 1,0 148,172 A24,24 0 1,0 148,124 Z" />
     </group>
 </vector>

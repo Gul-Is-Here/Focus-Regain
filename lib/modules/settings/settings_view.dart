@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/widgets/ad_banner.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/utils/duration_format.dart';
@@ -233,6 +234,15 @@ class SettingsView extends GetView<SettingsViewModel> {
                               'What Regain Focus reads, and where it stays',
                           onTap: () => _showPrivacy(context),
                         ),
+                        // Google requires a way back to the consent choice where it applies.
+                        if (Ads.privacyOptionsRequired.value)
+                          _Row(
+                            icon: Icons.ads_click_outlined,
+                            color: scheme.onSurfaceVariant,
+                            title: 'Ad privacy choices',
+                            subtitle: 'Change how ads use your data',
+                            onTap: Ads.showPrivacyOptions,
+                          ),
                         _Row(
                           icon: Icons.description_outlined,
                           color: scheme.onSurfaceVariant,
@@ -331,6 +341,12 @@ class SettingsView extends GetView<SettingsViewModel> {
                   'An account is optional. If you make one, its name and '
                       'email are kept by Firebase Authentication so you can '
                       'sign in. Your usage data is not linked to it.',
+                ),
+                (
+                  Icons.ads_click_outlined,
+                  'Ads are shown by Google AdMob, which may use your '
+                      'advertising ID and device info to show and measure '
+                      'ads. Your screen time and app list are never shared.',
                 ),
                 (
                   Icons.bug_report_outlined,

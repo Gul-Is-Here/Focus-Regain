@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/widgets/ad_banner.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/utils/duration_format.dart';
@@ -89,6 +90,8 @@ class _FocusHome extends GetView<FocusViewModel> {
           SizedBox(height: 20),
           _StatCards(),
           SizedBox(height: 28),
+          // Below the stats, away from buttons; never during a session.
+          AdBanner(Ads.focusBanner),
           _History(),
         ],
       ),
@@ -723,7 +726,7 @@ class _RunningSession extends GetView<FocusViewModel> {
                                           )
                                           ?.label ??
                                       p,
-                                  child: AppIcon(p, size: 36),
+                                  child: AppIcon(p, size: 36, locked: true),
                                 ),
                               if (count > 8)
                                 Container(

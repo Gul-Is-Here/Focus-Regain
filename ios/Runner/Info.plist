@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<!-- Google's sample AdMob app ID: the SDK needs one to launch. Ads run on Android only;
+	     replace with the iOS app's own ID once it has one in AdMob. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>CFBundleDisplayName</key>
 	<string>Regain Focus: App Blocker</string>
 	<key>CFBundleExecutable</key>
